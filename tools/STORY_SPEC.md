@@ -4,7 +4,7 @@
 Add `--stills` to only write one still per scene (`<id>_sNN.png`) for a quick visual check.
 
 ```json
-{"id": "story_YYYYMMDD_name", "title": "हिंदी शीर्षक", "speed": 146,
+{"id": "story_YYYYMMDD_name", "title": "हिंदी शीर्षक", "speed": 172,
  "scenes": [ {"text": "हिंदी वाक्य...", "sky": "dawn", "els": [["sun", {"x": 640, "y": 480}], ["mount", {...}]]}, ... ]}
 ```
 
@@ -56,3 +56,21 @@ Use `specs/story_hanuman_surya.json` as the worked example (copy its mountain/fo
 A person or animal can be drawn from the `monkey` and `person` sprites only. For other characters (a boy, a king, a deer, a cow)
 use `person` (kind man or woman, any color, different scale `s`) or tell the story with symbols and scenery
 (sun, rays, lotus, temple, river of wind lines, clouds, a hut, a cave). Do not invent new element names.
+
+## Narration speed
+Use `"speed": 172` in every story spec (a brisk, clear pace; about 5 min for 3000 to 3500 characters).
+
+## Thumbnail (required)
+Add a `"thumb"` object to the spec and render it with `STORY_OUT=/home/claude/out python3 tools/make_thumbnail.py specs/<id>.json`
+(writes `<id>_thumb.jpg`, 1280x720). Copy it to `thumbs/<id>.jpg` in the repo; YouTube fetches it from the raw GitHub link.
+Design for children AND parents: one huge bright scene with the story's most surprising moment, a short curious Hindi hook in
+two lines (max about 14 characters per line, e.g. "सूरज को फल\nसमझ लिया?!"), a red ribbon with the story name, and a yellow "नई कथा" badge.
+```json
+"thumb": {"sky": "sunrise", "t": 3.0,
+  "els": [["sun", {"x": 880, "y": 380, "r": 175, "color": [255, 70, 40], "glow": 1.4}],
+          ["rays", {"x": 880, "y": 380, "alpha": 55, "len": 1400, "n": 16}],
+          ["mount", {"layers": [[[130, 70, 120], 640, 150, 170, 0.3], [[80, 45, 95], 690, 110, 120, 2.0]]}],
+          ["monkey", {"pose": "leap", "x": 400, "y": 735, "s": 2.1, "angle": 22, "bob": false}]],
+  "hook": "सूरज को फल\nसमझ लिया?!", "sub": "बाल हनुमान की कथा", "badge": "नई कथा"}
+```
+Keep the top 300 px free of characters (the hook sits there). Look at the finished jpg with Read; fix overlaps before using it.
