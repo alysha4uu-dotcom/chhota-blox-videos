@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Story player</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+// Paper-cut storybook player for the Chhota Blox series (built on the explainer-video stage).
+// The episode (scenes + timings) is injected by tools/build_episode.py as window.EPISODE.
+import { ExplainerStage } from '/core/runtime/stage.js';
+import { createRng, noise2D } from '/core/runtime/motion.js';
+
+const EP = /*EPISODE_JSON*/null;
+const Q = new URLSearchParams(location.search);
+const THUMB = Q.get('thumb') === '1';
+const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, PI = Math.PI;
+const FONT = '"FreeSans","Noto Sans Devanagari","Mukta",sans-serif';
+const INK = 'rgba(38,24,22,.62)';
+
+const stage = new ExplainerStage({
+  id: EP.id, title: EP.title, duration: THUMB ? 5 : EP.total, fps: 24, bg: '#101018', events: []
+});
+const c = stage.ctx;
+const LW = 1280, LH = 720, SC = 1.5;
+
+// ---------------------------------------------------------------- helpers
+const rgb = (a, al = 1) => Array.isArray(a) ? `rgba(${a[0]},${a[1]},${a[2]},${al})` : a;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => u * u * (3 - 2 * u);
+function shade(col, k) { const a = Array.isArray(col) ? col : [128, 128, 128]; return [clamp(a[0] * k, 0, 255) | 0, clamp(a[1] * k, 0, 255) | 0, clamp(a[2] * k, 0, 255) | 0]; }
+
+function cut(fn, fill, o = {}) {           // a paper cut-out: soft shadow, flat colour, thin ink edge
+  c.save();
+  if (o.shadow !== false) { c.shadowColor = 'rgba(0,0,0,.33)'; c.shadowBlur = 7; c.shadowOffsetX = 2; c.shadowOffsetY = 5; }
+  c.beginPath(); fn(); c.fillStyle = rgb(fill); c.fill();
+  c.shadowColor = 'transparent';
+  if (o.edge !== false) { c.lineWidth = o.lw || 2.2; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); }
+  c.restore();
+}
+const ell = (x, y, rx, ry, rot = 0) => () => c.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot, 0, TAU);
+const poly = pts => () => { pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+function limb(x1, y1, x2, y2, w, col) {
+  c.save(); c.lineCap = 'round'; c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 5; c.shadowOffsetY = 4;
+  c.strokeStyle = INK; c.lineWidth = w + 3; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  c.shadowColor = 'transparent'; c.strokeStyle = rgb(col); c.lineWidth = w; c.stroke(); c.restore();
+}
+function glowDot(x, y, r, col, a = 1) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgb(col, a)); g.addColorStop(1, rgb(col, 0));
+  c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function at(x, y, s, rot, flip, fn) {
+  c.save(); c.translate(x, y); if (rot) c.rotate(rot * PI / 180); c.scale(flip ? -s : s, s); fn(); c.restore();
+}
+
+// ---------------------------------------------------------------- sky
+const SKY = {
+  dawn: [[255, 190, 150], [110, 90, 150]], sunrise: [[255, 200, 90], [235, 110, 90]], day: [[120, 190, 240], [215, 238, 250]],
+  bright: [[90, 175, 245], [200, 235, 255]], blue: [[70, 130, 210], [170, 210, 240]], dusk: [[70, 50, 110], [250, 140, 90]],
+  night: [[12, 14, 45], [45, 45, 100]], deep: [[8, 8, 28], [30, 25, 70]], golden: [[255, 215, 120], [255, 160, 70]],
+  gray: [[110, 115, 130], [175, 180, 190]], storm: [[45, 45, 65], [105, 100, 120]], heaven: [[255, 235, 190], [255, 205, 150]],
+};
+function drawSky(name) {
+  const [a, b] = SKY[name] || SKY.day;
+  const g = c.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, rgb(a)); g.addColorStop(1, rgb(b));
+  c.fillStyle = g; c.fillRect(-200, -200, LW + 400, LH + 400);
+}
+
+// ---------------------------------------------------------------- scenery
+const E = {};
+E.sun = (p, t, u) => {
+  const y = lerp(p.y, p.y1 ?? p.y, u), r = p.r || 80, col = p.color || [255, 190, 70];
+  glowDot(p.x, y, r * (p.glow || 2.6), col, .55);
+  cut(ell(p.x, y, r, r), col, { shadow: false, edge: false });
+};
+E.moon = (p) => {
+  const r = p.r || 60;
+  glowDot(p.x, p.y, r * 2.4, [220, 230, 255], .45);
+  c.save(); c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.clip();
+  c.fillStyle = 'rgb(245,245,232)'; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+  c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(p.x + r * .38, p.y - r * .05, r * .88, 0, TAU); c.fill(); c.restore();
+};
+E.stars = (p, t) => {
+  const r = createRng(p.seed || 5);
+  for (let i = 0; i < (p.n || 60); i++) {
+    const x = r() * LW, y = r() * (p.maxy || 380), tw = .6 + .4 * sin(t * 2 + i);
+    c.fillStyle = `rgba(255,250,220,${tw})`; c.beginPath(); c.arc(x, y, 1 + r() * 2, 0, TAU); c.fill();
+  }
+};
+E.clouds = (p, t) => {
+  const r = createRng(p.seed || 3), n = p.n || 4;
+  for (let i = 0; i < n; i++) {
+    const y = lerp(p.y0 ?? 80, p.y1 ?? 260, r()) + (p.fall || 0) * t, sz = .8 + r() * .8;
+    let x = (r() * (LW + 400) + (p.speed || 10) * t) % (LW + 400) - 200;
+    const col = p.color || [255, 255, 255], al = (p.alpha ?? 200) / 255;
+    c.save(); c.globalAlpha = al; at(x, y, sz, 0, false, () => {
+      cut(() => { c.ellipse(0, 0, 90, 30, 0, 0, TAU); c.ellipse(-45, 8, 50, 24, 0, 0, TAU); c.ellipse(48, 6, 56, 26, 0, 0, TAU); c.ellipse(5, -22, 50, 30, 0, 0, TAU); }, col, { shadow: false, edge: false });
+    }); c.restore();
+  }
+};
+E.mount = (p) => {
+  (p.layers || []).forEach(([col, base, amp, wl, ph]) => {
+    cut(() => {
+      c.moveTo(-200, LH + 100);
+      for (let x = -200; x <= LW + 200; x += 20) c.lineTo(x, base - amp * (.5 + .5 * sin(x / wl * 2.2 + ph)) * (.6 + .4 * sin(x / (wl * 2.7) + ph * 2)));
+      c.lineTo(LW + 200, LH + 100); c.closePath();
+    }, col, { lw: 1.6 });
+  });
+};
+E.ground = (p) => {
+  cut(() => c.rect(-200, p.y || 600, LW + 400, LH), p.color || [50, 110, 55], { lw: 3 });
+  const g = c.createLinearGradient(0, p.y || 600, 0, LH); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.25)');
+  c.fillStyle = g; c.fillRect(-200, p.y || 600, LW + 400, LH);
+};
+E.sea = (p, t) => {
+  const y = p.y || 520, col = p.color || [40, 110, 170];
+  for (let k = 0; k < 4; k++) cut(() => {
+    c.moveTo(-200, LH + 100);
+    for (let x = -200; x <= LW + 200; x += 16) c.lineTo(x, y + k * 28 + 8 * sin(x / 70 + t * (1.3 + k * .3) + k));
+    c.lineTo(LW + 200, LH + 100); c.closePath();
+  }, shade(col, 1 - k * .13), { lw: 1.4, shadow: k === 0 });
+};
+E.river = (p, t) => E.sea({ y: p.y || 600, color: p.color || [80, 160, 200] }, t);
+E.forest = (p, t) => {
+  const r = createRng(p.seed || 9), n = p.n || 20, y = p.y || 610, h = p.h || 150, col = p.color || [30, 100, 55];
+  for (let i = 0; i < n; i++) {
+    const x = (i + .5) / n * (LW + 100) - 50 + (r() - .5) * 30, hh = h * (.7 + r() * .6), sw = (p.sway ?? 1) * 3 * sin(t * 1.2 + i);
+    cut(() => { c.rect(x - 7, y - hh * .35, 14, hh * .35); }, [90, 60, 40], { lw: 1.5 });
+    for (let k = 0; k < 3; k++) cut(poly([[x - 52 + k * 7 + sw * k * .3, y - hh * (.28 + k * .25)], [x + sw * (k + 1) * .5, y - hh * (.62 + k * .25) - 12], [x + 52 - k * 7 + sw * k * .3, y - hh * (.28 + k * .25)]]), shade(col, .85 + k * .13 + r() * .06), { lw: 1.4 });
+  }
+};
+E.tree = (p, t) => at(p.x, p.y, p.s || 1, 0, false, () => {
+  cut(poly([[-12, 0], [-7, -110], [7, -110], [12, 0]]), [105, 70, 45]);
+  const col = p.color || [55, 140, 70]; const sw = 2 * sin(t);
+  cut(() => { c.ellipse(sw, -150, 70, 55, 0, 0, TAU); c.ellipse(-48 + sw, -118, 46, 38, 0, 0, TAU); c.ellipse(50 + sw, -120, 46, 38, 0, 0, TAU); }, col, { edge: false });
+  if (p.fruit) [[-30, -140], [20, -160], [38, -125], [-5, -115]].forEach(([fx, fy]) => cut(ell(fx, fy, 8, 8), p.fruit, { lw: 1.2 }));
+});
+E.hut = (p) => at(p.x, p.y, p.s || 1, 0, !!p.flip, () => {
+  cut(poly([[-70, 0], [-70, -75], [70, -75], [70, 0]]), [210, 170, 110]);
+  cut(poly([[-95, -70], [0, -150], [95, -70]]), [150, 110, 55]);
+  cut(poly([[-20, 0], [-20, -48], [20, -48], [20, 0]]), [70, 45, 30]);
+  for (let i = -60; i < 80; i += 28) { c.strokeStyle = 'rgba(90,60,30,.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(i - 30, -72); c.lineTo(i - 5, -110); c.stroke(); }
+});
+E.palace = (p) => at(p.x, p.y, p.s || 1, 0, false, () => {
+  const col = p.color || [245, 215, 160], dome = p.dome || [235, 150, 60];
+  cut(poly([[-210, 0], [-210, -120], [210, -120], [210, 0]]), col);
+  for (const sx of [-170, 170]) { cut(poly([[sx - 38, -120], [sx - 38, -200], [sx + 38, -200], [sx + 38, -120]]), shade(col, .95)); cut(() => c.arc(sx, -200, 38, PI, 0), dome); cut(poly([[sx - 2, -238], [sx, -262], [sx + 2, -238]]), [255, 200, 60], { lw: 1.2 }); }
+  cut(poly([[-85, -120], [-85, -215], [85, -215], [85, -120]]), shade(col, 1.03));
+  cut(() => c.arc(0, -215, 85, PI, 0), dome);
+  cut(poly([[-3, -300], [0, -335], [3, -300]]), [255, 200, 60], { lw: 1.2 });
+  cut(() => { c.moveTo(-45, 0); c.lineTo(-45, -70); c.arc(0, -70, 45, PI, 0); c.lineTo(45, 0); c.closePath(); }, [95, 60, 45]);
+  for (const wx of [-150, -105, 105, 150]) cut(() => { c.rect(wx - 11, -90, 22, 38); }, p.lit === false ? [90, 80, 100] : [255, 225, 110], { lw: 1.4, shadow: false });
+});
+E.temple = (p) => at(p.x, p.y, p.s || 1, 0, false, () => {
+  const col = p.color || [235, 195, 130];
+  cut(poly([[-60, 0], [-60, -70], [60, -70], [60, 0]]), col);
+  cut(poly([[-52, -70], [-34, -125], [-14, -170], [0, -215], [14, -170], [34, -125], [52, -70]]), shade(col, .92));
+  cut(poly([[-3, -215], [0, -245], [3, -215]]), [255, 200, 60], { lw: 1.2 });
+  cut(() => { c.moveTo(-17, 0); c.lineTo(-17, -42); c.arc(0, -42, 17, PI, 0); c.lineTo(17, 0); c.closePath(); }, [70, 45, 35]);
+});
+E.cave = (p) => at(p.x, p.y, p.s || 1, 0, false, () => { cut(() => c.ellipse(0, -60, 120, 100, 0, PI, 0), [100, 90, 90]); cut(() => c.ellipse(0, -35, 62, 70, 0, PI, 0), [18, 14, 20]); });
+E.boat = (p, t) => at(p.x + (p.dx || 0) * t, p.y + 4 * sin(t * 2), p.s || 1, 3 * sin(t * 1.6), !!p.flip, () => {
+  cut(poly([[-100, -20], [100, -20], [70, 22], [-70, 22]]), [150, 95, 55]);
+  limb(0, -20, 0, -140, 6, [100, 65, 40]); cut(poly([[4, -135], [4, -42], [75, -48]]), [250, 240, 225]);
+});
+E.bridge = (p, t) => {   // Ram Setu: floating stones with RAM written on them, appearing from left to right
+  const n = p.n || 12, x0 = p.x0 ?? 100, x1 = p.x1 ?? 1180, y = p.y ?? 520, lim = p.build ? clamp(t / (p.build)) * n : n;
+  for (let i = 0; i < n; i++) {
+    if (i > lim) break;
+    const x = lerp(x0, x1, i / (n - 1)), by = y + 5 * sin(t * 2 + i) + (i % 2 ? 6 : 0);
+    cut(() => c.roundRect ? c.roundRect(x - 44, by - 22, 88, 44, 14) : c.rect(x - 44, by - 22, 88, 44), shade([150, 130, 115], .9 + (i % 3) * .08));
+    c.fillStyle = 'rgba(255,240,200,.95)'; c.font = `bold 28px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('राम', x, by + 1);
+  }
+};
+
+// ---------------------------------------------------------------- characters
+const PRESET = {
+  ram: { skin: [86, 140, 215], color: [250, 215, 80], crown: true, halo: true, hold: 'bow', hair: 'none' },
+  lakshman: { skin: [235, 185, 120], color: [245, 130, 50], crown: true, hold: 'bow' },
+  sita: { skin: [240, 190, 140], color: [250, 150, 40], female: true, braid: true, halo: true },
+  king: { skin: [225, 170, 120], color: [200, 50, 60], crown: true, beard: [235, 235, 235] },
+  queen: { skin: [230, 180, 130], color: [185, 40, 120], crown: true, female: true },
+  sage: { skin: [225, 175, 125], color: [240, 140, 40], beard: [245, 245, 245], jata: true, hold: 'staff' },
+  old: { skin: [220, 170, 125], color: [130, 100, 90], female: true, hold: 'staff', bent: true },
+  villager: { skin: [215, 165, 115], color: [80, 150, 200] },
+  woman: { skin: [225, 175, 125], color: [210, 70, 110], female: true, braid: true },
+  boy: { skin: [230, 180, 130], color: [240, 190, 60], small: true },
+  boatman: { skin: [170, 120, 85], color: [230, 230, 220], hold: 'staff' },
+  demon: { skin: [70, 40, 80], color: [50, 25, 55], horns: true, villain: true },
+  monk: { skin: [225, 175, 125], color: [240, 140, 40], beard: [60, 40, 30], jata: true, hold: 'staff' },
+};
+E.person = (p, t) => {
+  const P = Object.assign({ hold: 'none', pose: 'stand' }, PRESET[p.kind] || PRESET.villager, p);
+  const s = (p.s || 1) * (P.small ? .65 : 1), x = p.x + (p.dx || 0) * t, y = p.y + (p.dy || 0) * t;
+  const bob = p.still ? 0 : 3 * sin(t * 2.4 + x * .01), step = p.dx ? sin(t * 8) * 8 : 0;
+  at(x, y + bob * .4, s, p.angle || 0, !!p.flip, () => {
+    if (P.halo) glowDot(0, -170, 90, [255, 235, 160], .55);
+    const body = P.color, skin = P.skin, bent = P.bent ? 12 : 0;
+    // legs
+    limb(-9, -62, -11 - step * .5, -2, 14, shade(body, .8)); limb(9, -62, 11 + step * .5, -2, 14, shade(body, .8));
+    if (P.female || P.kind === 'sage' || P.kind === 'king' || P.kind === 'old') cut(poly([[-26, -72], [-34, -4], [34, -4], [26, -72]]), shade(body, .92));
+    // torso
+    cut(() => c.roundRect ? c.roundRect(-24, -128 + bent, 48, 70, 16) : c.rect(-24, -128 + bent, 48, 70), body);
+    if (P.kind === 'ram' || P.kind === 'lakshman') cut(poly([[-24, -122], [24, -78], [18, -70], [-24, -112]]), [255, 245, 230], { lw: 1.2, shadow: false });
+    // arms by pose / holding
+    const hy = -105 + bent;
+    if (p.pose === 'pray') { limb(-22, hy, -3, hy + 22, 11, skin); limb(22, hy, 3, hy + 22, 11, skin); }
+    else if (p.pose === 'point') { limb(-22, hy, -26, hy + 50, 11, skin); limb(22, hy, 66, hy - 18, 11, skin); }
+    else if (p.pose === 'up') { limb(-22, hy, -42, hy - 52, 11, skin); limb(22, hy, 42, hy - 52, 11, skin); }
+    else { limb(-22, hy, -30 - step * .3, hy + 50, 11, skin); limb(22, hy, 30 + step * .3, hy + 50, 11, skin); }
+    if (P.hold === 'bow') { c.save(); c.strokeStyle = 'rgba(70,40,25,1)'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.arc(40, -90 + bent, 60, -1.15, 1.15); c.stroke(); c.strokeStyle = 'rgba(250,240,220,.9)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(40 + 60 * cos(-1.15), -90 + bent + 60 * sin(-1.15)); c.lineTo(40 + 60 * cos(1.15), -90 + bent + 60 * sin(1.15)); c.stroke(); c.restore(); }
+    if (P.hold === 'staff') limb(34, -20, 36, -175 + bent, 6, [110, 75, 45]);
+    if (P.hold === 'mace') { limb(34, -75, 40, -165, 7, [120, 90, 50]); cut(ell(41, -178, 20, 20), [210, 160, 60]); }
+    // head, faceless
+    const hx = P.bent ? 8 : 0;
+    cut(poly([[-8 + hx, -128 + bent], [8 + hx, -128 + bent], [6 + hx, -140 + bent], [-6 + hx, -140 + bent]]), skin, { lw: 1.2 });
+    if (P.braid) { limb(-10 + hx, -160 + bent, -22, -118 + bent, 7, [40, 28, 28]); }
+    cut(ell(hx, -158 + bent, 23, 25), skin);
+    if (P.beard) cut(poly([[-18 + hx, -152 + bent], [18 + hx, -152 + bent], [0 + hx, -112 + bent]]), P.beard, { lw: 1.4 });
+    cut(() => c.ellipse(hx, -168 + bent, 24, 17, 0, PI, 0), P.female ? [35, 25, 28] : (P.beard ? [235, 235, 235] : [40, 30, 32]), { lw: 1.4 });
+    if (P.jata) cut(ell(hx, -190 + bent, 14, 14), [70, 55, 50], { lw: 1.4 });
+    if (P.crown) { cut(poly([[-22 + hx, -178 + bent], [-18 + hx, -202 + bent], [-8 + hx, -186 + bent], [0 + hx, -208 + bent], [8 + hx, -186 + bent], [18 + hx, -202 + bent], [22 + hx, -178 + bent]]), [255, 205, 60], { lw: 1.5 }); }
+    if (P.horns) { cut(poly([[-18, -178], [-30, -214], [-8, -184]]), [200, 190, 180], { lw: 1.4 }); cut(poly([[18, -178], [30, -214], [8, -184]]), [200, 190, 180], { lw: 1.4 }); }
+    if (P.villain) { c.fillStyle = 'rgba(255,60,40,.95)'; [[-8, -160], [8, -160]].forEach(([ex, ey]) => { c.beginPath(); c.ellipse(ex + hx, ey + bent, 3.4, 2, 0, 0, TAU); c.fill(); }); }
+  });
+};
+E.ravan = (p, t) => at(p.x + (p.dx || 0) * t, p.y, p.s || 1, 0, !!p.flip, () => {
+  const dark = p.color || [38, 20, 48];
+  glowDot(0, -190, 170, [190, 40, 40], .22 + .06 * sin(t * 3));
+  limb(-18, -60, -20, -2, 18, dark); limb(18, -60, 20, -2, 18, dark);
+  cut(() => c.roundRect ? c.roundRect(-34, -140, 68, 90, 18) : c.rect(-34, -140, 68, 90), dark);
+  for (let i = -3; i <= 3; i++) limb(i < 0 ? -32 : 32, -125, i * 28, -105 + Math.abs(i) * 4, 8, dark);
+  for (let i = 0; i < 9; i++) { const a = lerp(-1.2, 1.2, i / 8), hx = 78 * sin(a), hy = -165 - 62 * cos(a) * .9 - (i === 4 ? 14 : 0); cut(ell(hx, hy, 17, 19), dark); cut(poly([[hx - 12, hy - 14], [hx, hy - 36], [hx + 12, hy - 14]]), [200, 150, 50], { lw: 1.2, shadow: false }); c.fillStyle = 'rgba(255,70,40,.95)'; c.beginPath(); c.arc(hx - 5, hy, 2.4, 0, TAU); c.arc(hx + 5, hy, 2.4, 0, TAU); c.fill(); }
+  cut(ell(0, -158, 21, 23), dark);
+});
+E.monkey = (p, t) => {
+  const P = { color: [200, 130, 60], pose: 'stand', ...p }, s = P.s || 1, x = P.x + (P.dx || 0) * t, y = P.y + (P.dy || 0) * t;
+  const bob = P.bob === false ? 0 : 3 * sin(t * 3 + x * .02), body = P.color, face = [235, 170, 120];
+  at(x, y + bob, s, P.angle || 0, !!P.flip, () => {
+    if (P.glow) glowDot(0, -100, 130, [255, 220, 120], .35);
+    // tail
+    c.save(); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 14; c.beginPath(); c.moveTo(-14, -60); c.bezierCurveTo(-90, -50, -80, -150 + 8 * sin(t * 3), -40, -170); c.stroke(); c.strokeStyle = rgb(body); c.lineWidth = 10; c.stroke(); c.restore();
+    const pose = P.pose;
+    if (pose === 'fly' || pose === 'leap') {
+      limb(-10, -70, -50, -30, 14, body); limb(10, -70, 52, -42, 14, body);
+      cut(() => c.roundRect ? c.roundRect(-26, -112, 52, 54, 18) : c.rect(-26, -112, 52, 54), body);
+      limb(14, -100, 70, -140, 12, body); limb(-8, -100, -46, -138, 12, body);
+    } else if (pose === 'sit') {
+      limb(-14, -30, -42, -8, 15, body); limb(14, -30, 42, -8, 15, body);
+      cut(() => c.roundRect ? c.roundRect(-28, -96, 56, 70, 20) : c.rect(-28, -96, 56, 70), body);
+      limb(-22, -84, -18, -40, 12, body); limb(22, -84, 18, -40, 12, body);
+    } else {
+      limb(-12, -60, -14 - (P.dx ? sin(t * 8) * 6 : 0), -2, 15, body); limb(12, -60, 14 + (P.dx ? sin(t * 8) * 6 : 0), -2, 15, body);
+      cut(() => c.roundRect ? c.roundRect(-28, -124, 56, 72, 20) : c.rect(-28, -124, 56, 72), body);
+      limb(-26, -108, -40, -56, 12, body); limb(26, -108, P.hold === 'mace' ? 42 : 40, -56, 12, body);
+      if (P.hold === 'mace') { limb(42, -56, 46, -150, 8, [120, 90, 50]); cut(ell(47, -162, 21, 21), [215, 165, 60]); }
+    }
+    const hy = pose === 'sit' ? -112 : (pose === 'fly' || pose === 'leap' ? -128 : -146);
+    cut(ell(0, hy, 26, 25), body); cut(ell(2, hy + 5, 17, 15), face);
+    cut(ell(-26, hy - 4, 9, 9), face, { lw: 1.4 }); cut(ell(26, hy - 4, 9, 9), face, { lw: 1.4 });
+    c.fillStyle = INK; c.beginPath(); c.arc(-7, hy - 2, 2.6, 0, TAU); c.arc(11, hy - 2, 2.6, 0, TAU); c.fill();
+    if (P.crown) cut(poly([[-16, hy - 20], [-12, hy - 40], [-2, hy - 26], [4, hy - 44], [12, hy - 26], [18, hy - 22]]), [255, 205, 60], { lw: 1.4 });
+  });
+};
+E.bird = (p, t) => {   // Jatayu and other big birds
+  const x = p.x + (p.dx || 0) * t, y = p.y + (p.dy || 0) * t, flap = p.pose === 'rest' ? .2 : sin(t * 5);
+  at(x, y, p.s || 1, p.angle || 0, !!p.flip, () => {
+    const col = p.color || [135, 90, 60];
+    for (const sd of [-1, 1]) cut(() => { c.moveTo(0, -10); c.bezierCurveTo(sd * 70, -80 - 60 * flap, sd * 160, -70 - 80 * flap, sd * 210, -10 - 40 * flap); c.bezierCurveTo(sd * 150, -20, sd * 80, 10, 0, 22); c.closePath(); }, shade(col, sd > 0 ? 1 : .85));
+    cut(ell(0, 6, 40, 22), col); cut(ell(46, -4, 17, 15), shade(col, 1.15)); cut(poly([[58, -6], [82, 2], [58, 6]]), [235, 190, 70], { lw: 1.2 });
+  });
+};
+E.deer = (p, t) => at(p.x + (p.dx || 0) * t, p.y, p.s || 1, 0, !!p.flip, () => {
+  const col = p.golden === false ? [175, 120, 70] : [255, 205, 60];
+  if (p.golden !== false) { glowDot(0, -70, 110, [255, 230, 120], .4); for (let i = 0; i < 6; i++) { c.fillStyle = `rgba(255,250,200,${.4 + .4 * sin(t * 4 + i)})`; c.beginPath(); c.arc(-60 + i * 22, -110 + 20 * sin(i * 2 + t), 3, 0, TAU); c.fill(); } }
+  for (const lx of [-34, -16, 22, 40]) limb(lx, -50, lx + 2 + (p.dx ? sin(t * 9 + lx) * 8 : 0), -2, 7, shade(col, .85));
+  cut(ell(0, -62, 52, 26), col); limb(36, -76, 62, -122, 12, col); cut(ell(70, -128, 17, 13, -.3), col);
+  limb(70, -138, 62, -172, 3, [110, 75, 40]); limb(62, -172, 50, -190, 3, [110, 75, 40]); limb(70, -138, 80, -170, 3, [110, 75, 40]); limb(80, -170, 94, -186, 3, [110, 75, 40]);
+  for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(-30 + i * 14, -66 + (i % 2) * 10, 3, 0, TAU); c.fill(); }
+});
+E.squirrel = (p, t) => at(p.x + (p.dx || 0) * t, p.y, p.s || 1, 0, !!p.flip, () => {
+  cut(() => { c.moveTo(-14, -14); c.bezierCurveTo(-80, -20, -70, -100 + 6 * sin(t * 5), -22, -86); c.bezierCurveTo(-50, -60, -40, -34, -12, -22); c.closePath(); }, [170, 130, 95]);
+  cut(ell(0, -22, 26, 17), [175, 135, 100]); cut(ell(26, -34, 13, 12), [180, 140, 105]);
+  for (const k of [-10, 0, 10]) { c.strokeStyle = 'rgba(250,240,225,.9)'; c.lineWidth = 3; c.beginPath(); c.moveTo(k - 8, -36); c.lineTo(k + 4, -8); c.stroke(); }
+});
+E.elephant = (p, t) => at(p.x + (p.dx || 0) * t, p.y, p.s || 1, 0, !!p.flip, () => {
+  const col = p.color || [150, 150, 165];
+  for (const lx of [-50, -20, 20, 50]) limb(lx, -60, lx, -2, 22, shade(col, .9));
+  cut(ell(0, -90, 80, 52), col); cut(ell(78, -112, 34, 32), col); limb(98, -100, 108, -30, 15, col);
+  cut(ell(64, -118, 22, 30), shade(col, .85));
+  cut(poly([[-60, -130], [60, -130], [60, -110], [-60, -110]]), [200, 40, 60], { lw: 1.4 });
+});
+E.chariot = (p, t) => at(p.x + (p.dx || 0) * t, p.y + 6 * sin(t * 2), p.s || 1, 0, !!p.flip, () => {
+  glowDot(0, -50, 150, [255, 230, 150], .3);
+  for (const sd of [-1, 1]) cut(() => { c.moveTo(0, -60); c.bezierCurveTo(sd * 70, -130, sd * 150, -110, sd * 190, -40); c.bezierCurveTo(sd * 130, -60, sd * 70, -50, 0, -40); c.closePath(); }, [255, 240, 215]);
+  cut(poly([[-70, -62], [70, -62], [56, -14], [-56, -14]]), [235, 170, 60]); cut(poly([[-50, -62], [-50, -105], [50, -105], [50, -62]]), [245, 200, 90]);
+  limb(0, -105, 0, -165, 5, [100, 70, 40]); cut(poly([[2, -165], [50, -150], [2, -135]]), [230, 60, 50], { lw: 1.4 });
+});
+E.mountain = (p, t) => at(p.x, p.y, p.s || 1, p.angle || 0, false, () => {   // a single big mountain (Sanjeevani)
+  cut(poly([[-180, 0], [-60, -150], [-20, -120], [20, -210], [90, -110], [180, 0]]), p.color || [110, 100, 130]);
+  if (p.herb) { glowDot(10, -215, 120, [140, 255, 150], .6 + .2 * sin(t * 4)); for (let i = 0; i < 6; i++) cut(ell(-40 + i * 18, -150 + (i % 3) * 18, 8, 8), [120, 240, 130], { lw: 1, shadow: false }); }
+});
+
+// ---------------------------------------------------------------- effects
+E.rays = (p, t) => {
+  const n = p.n || 14, len = p.len || 1200, al = (p.alpha ?? 60) / 255, col = p.color || [255, 230, 150];
+  c.save(); c.translate(p.x, p.y); c.rotate(t * (p.speed ?? .05));
+  for (let i = 0; i < n; i++) { const a = i / n * TAU, w = TAU / n * .32; c.fillStyle = rgb(col, al); c.beginPath(); c.moveTo(0, 0); c.lineTo(len * cos(a - w / 2), len * sin(a - w / 2)); c.lineTo(len * cos(a + w / 2), len * sin(a + w / 2)); c.closePath(); c.fill(); }
+  c.restore();
+};
+E.lotus = (p, t) => at(p.x, p.y, p.s || 1, 0, false, () => {
+  glowDot(0, -30, 120 * (1 + .05 * sin(t * 3)), [255, 190, 220], .55);
+  for (let i = -3; i <= 3; i++) cut(() => { c.moveTo(0, 0); c.quadraticCurveTo(i * 26 - 12, -55, i * 18, -75 + Math.abs(i) * 8); c.quadraticCurveTo(i * 26 + 12, -55, 0, 0); }, shade([255, 150, 190], 1 - Math.abs(i) * .05), { lw: 1.3 });
+});
+E.diya = (p, t) => at(p.x, p.y, p.s || 1, 0, false, () => {
+  glowDot(0, -22, 55, [255, 200, 90], .7); cut(() => c.ellipse(0, 0, 22, 9, 0, 0, PI), [200, 110, 50], { lw: 1.5 }); cut(poly([[-6, -6], [0, -34 + 3 * sin(t * 9)], [6, -6]]), [255, 215, 80], { lw: 1, shadow: false });
+});
+E.lamps = (p, t) => {  // a row of diyas lighting one after another
+  const n = p.n || 14, y = p.y || 640;
+  for (let i = 0; i < n; i++) { const x = lerp(60, LW - 60, i / (n - 1)); if (t * (p.rate || 1.2) < i * .3) continue; E.diya({ x, y: y + 10 * sin(i), s: p.s || .9 }, t + i); }
+};
+E.petals = (p, t) => { const r = createRng(7); for (let i = 0; i < (p.n || 30); i++) { const x = (r() * LW + 30 * sin(t + i)) % LW, y = ((r() * LH + t * (30 + r() * 30)) % (LH + 40)) - 20; cut(ell(x, y, 7, 4, t + i), (p.colors || [[255, 160, 190], [255, 220, 120]])[i % 2], { shadow: false, edge: false }); } };
+E.birds = (p, t) => { for (let i = 0; i < (p.n || 5); i++) { const x = (i * 140 + t * (p.speed || 50) + 60) % (LW + 200) - 100, y = (p.y || 200) + 26 * sin(i * 2) + 8 * sin(t * 3 + i), f = sin(t * 8 + i) * 10; c.strokeStyle = rgb(p.color || [40, 30, 40]); c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 16, y - f); c.quadraticCurveTo(x - 6, y - 10 + f, x, y); c.quadraticCurveTo(x + 6, y - 10 + f, x + 16, y - f); c.stroke(); } };
+E.wind = (p, t) => { const r = createRng(11); for (let i = 0; i < (p.n || 10); i++) { const y = lerp(p.y0 ?? 100, p.y1 ?? 500, r()), x = (r() * LW + t * (p.speed || 300)) % (LW + 300) - 150; c.strokeStyle = rgb(p.color || [255, 255, 255], (p.alpha ?? 110) / 255); c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 40, y - 14, x + 90, y); c.stroke(); } };
+E.flash = (p, t) => { const a = clamp(1 - t / (p.dur || .6)); if (a > 0) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(-200, -200, LW + 400, LH + 400); } };
+E.darken = (p) => { c.fillStyle = `rgba(0,0,20,${p.a ?? .35})`; c.fillRect(-200, -200, LW + 400, LH + 400); };
+E.shadow = (p, t) => at(p.x + (p.dx || 0) * t, p.y, p.s || 1, 0, !!p.flip, () => {   // a big dark symbolic shadow with glowing eyes (a dark spirit)
+  const r = createRng(2); c.save(); c.globalAlpha = .88; cut(() => { for (let i = 0; i < 7; i++) c.ellipse((r() - .5) * 90, -80 - r() * 90 + 6 * sin(t * 2 + i), 38 + r() * 30, 44 + r() * 30, 0, 0, TAU); }, [24, 14, 34], { edge: false, shadow: false }); c.restore();
+  c.fillStyle = 'rgba(255,60,40,.95)'; c.beginPath(); c.arc(-14, -128, 5, 0, TAU); c.arc(16, -128, 5, 0, TAU); c.fill();
+});
+E.line = (p, t) => {   // a glowing protective line or circle (Lakshman Rekha)
+  const a = clamp((t - (p.t0 || 0)) / .8); if (a <= 0) return;
+  c.save(); c.globalAlpha = a; c.strokeStyle = 'rgba(255,200,70,.95)'; c.lineWidth = 7; c.shadowColor = 'rgba(255,190,60,1)'; c.shadowBlur = 24; c.beginPath();
+  if (p.rx) c.ellipse(p.x, p.y, p.rx, p.ry || p.rx * .25, 0, 0, TAU); else { c.moveTo(p.x1, p.y1); c.lineTo(lerp(p.x1, p.x2, a), lerp(p.y1, p.y2, a)); } c.stroke(); c.restore();
+};
+E.arrow = (p, t) => {   // a flying arrow of light
+  const u = clamp((t - (p.t0 || 0)) / (p.dur || 1.2)); if (u <= 0 || u >= 1) return;
+  const x = lerp(p.x1, p.x2, u), y = lerp(p.y1, p.y2, u - .1 * sin(u * PI)), a = Math.atan2(p.y2 - p.y1, p.x2 - p.x1);
+  glowDot(x, y, 70, [255, 230, 140], .9); c.save(); c.translate(x, y); c.rotate(a); c.strokeStyle = 'rgba(255,245,200,1)'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-70, 0); c.lineTo(20, 0); c.stroke(); cut(poly([[30, 0], [12, -9], [12, 9]]), [255, 245, 200], { lw: 1, shadow: false }); c.restore();
+};
+E.heaven = () => { cut(() => c.rect(-200, 560, LW + 400, 300), [255, 240, 215], { shadow: false }); for (const x of [180, 520, 860, 1160]) cut(poly([[x - 26, 580], [x - 20, 250], [x + 20, 250], [x + 26, 580]]), [255, 225, 160], { lw: 1.6 }); };
+E.text = (p, t) => {
+  const t0 = p.t0 ?? 0, t1 = p.t1 ?? 6, a = clamp((t - t0) / .5) * clamp((t1 - t) / .5); if (a <= 0) return;
+  c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold ${p.size || 80}px ${FONT}`; c.lineJoin = 'round';
+  c.lineWidth = (p.size || 80) * .16; c.strokeStyle = 'rgba(30,15,15,.95)'; c.strokeText(p.text, p.x ?? LW / 2, p.y ?? 200);
+  c.fillStyle = rgb(p.fill || [255, 225, 90]); c.fillText(p.text, p.x ?? LW / 2, p.y ?? 200); c.restore();
+};
+
+// ---------------------------------------------------------------- scene / captions / grain
+function drawScene(sc, t, D) {
+  drawSky(sc.sky);
+  for (const [name, params] of sc.els || []) { const f = E[name]; if (f) { c.save(); f(params || {}, t, t / D); c.restore(); } }
+}
+function camFor(i, sc, t, D) {
+  const u = clamp(t / D), k = sc.cam || {}, even = i % 2 === 0;
+  const z = lerp(k.z0 ?? (even ? 1.0 : 1.09), k.z1 ?? (even ? 1.09 : 1.0), ease(u));
+  const px = lerp(k.x0 ?? (even ? 0 : -18), k.x1 ?? (even ? -14 : 14), ease(u)), py = k.y ?? 0;
+  return { z, px, py };
+}
+function withCam(cam, fn) {
+  c.save(); c.scale(SC, SC); c.translate(LW / 2, LH / 2); c.scale(cam.z, cam.z); c.translate(-LW / 2 + cam.px, -LH / 2 + cam.py); fn(); c.restore();
+}
+const grain = (() => { const n = 512, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'), img = g.createImageData(n, n), r = createRng(77);
+  for (let i = 0; i < n * n; i++) { const v = r() < .5 ? 255 : 40, a = Math.abs(noise2D((i % n) / 5, (i / n | 0) / 5, 3)) * 26 + r() * 12; img.data[i * 4] = v; img.data[i * 4 + 1] = v - 6; img.data[i * 4 + 2] = v - 16; img.data[i * 4 + 3] = a; }
+  g.putImageData(img, 0, 0); return cv; })();
+function drawGrain() { c.save(); c.globalAlpha = .55; for (let y = 0; y < 1080; y += 512) for (let x = 0; x < 1920; x += 512) c.drawImage(grain, x, y); c.restore(); }
+function vignette() { const g = c.createRadialGradient(960, 540, 420, 960, 540, 1150); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,5,15,.38)'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080); }
+
+function wrap(txt, maxw) {
+  const words = txt.split(' '), lines = []; let cur = '';
+  for (const w of words) { const test = cur ? cur + ' ' + w : w; if (c.measureText(test).width > maxw && cur) { lines.push(cur); cur = w; } else cur = test; }
+  if (cur) lines.push(cur); return lines;
+}
+function chunksOf(sc) {   // 4-word caption chunks timed by length over the narration
+  const words = sc.text.split(' '), groups = []; for (let k = 0; k < words.length; k += 4) groups.push(words.slice(k, k + 4).join(' '));
+  const wts = groups.map(g => g.length), tw = wts.reduce((a, b) => a + b, 0); let t0 = sc.start + sc.lead; const out = [];
+  groups.forEach((g, i) => { const dd = sc.voice * wts[i] / tw; out.push({ a: t0, b: t0 + dd + (i === groups.length - 1 ? .25 : 0), text: g }); t0 += dd; }); return out;
+}
+EP.scenes.forEach(sc => sc.chunks = chunksOf(sc));
+function drawCaption(t, idx) {
+  const sc = EP.scenes[idx], ch = sc.chunks.find(k => t >= k.a && t < k.b); if (!ch) return;
+  c.save(); c.font = `bold 66px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const lines = wrap(ch.text, 1560), lh = 86, hgt = lines.length * lh + 30, y0 = 1040 - hgt;
+  const g = c.createLinearGradient(0, y0 - 40, 0, 1080); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.4, 'rgba(10,5,20,.62)'); g.addColorStop(1, 'rgba(10,5,20,.78)'); c.fillStyle = g; c.fillRect(0, y0 - 40, 1920, 1080 - y0 + 40);
+  lines.forEach((ln, i) => { const y = y0 + 15 + lh * (i + .5); c.lineJoin = 'round'; c.lineWidth = 12; c.strokeStyle = 'rgba(15,8,20,.95)'; c.strokeText(ln, 960, y); c.fillStyle = '#fff9e6'; c.fillText(ln, 960, y); });
+  c.restore();
+}
+
+// ---------------------------------------------------------------- thumbnail
+function drawThumb(T) {
+  c.save(); c.scale(1.5, 1.5);
+  const sc = { sky: T.sky || 'sunrise', els: T.els }; c.save(); withCam({ z: 1.0, px: 0, py: 0 }, () => {}); c.restore();
+  c.save(); c.scale(1, 1); c.translate(0, 0); drawScene(sc, T.t || 3, 12); c.restore(); c.restore();
+  drawGrain(); vignette();
+  // hook text (top), ribbon (bottom), badge
+  const lines = (T.hook || '').split('\n'); c.save(); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  lines.forEach((ln, i) => { c.font = `bold ${i === 0 ? 150 : 150}px ${FONT}`; const y = 150 + i * 175; c.lineWidth = 34; c.strokeStyle = 'rgba(20,8,12,.98)'; c.strokeText(ln, 60, y); c.fillStyle = i === 0 ? '#ffe14a' : '#ffffff'; c.fillText(ln, 60, y); });
+  if (T.sub) { c.font = `bold 78px ${FONT}`; const w = c.measureText(T.sub).width + 110; c.fillStyle = '#d6322b'; c.beginPath(); c.moveTo(0, 905); c.lineTo(w + 40, 905); c.lineTo(w, 995); c.lineTo(0, 995); c.closePath(); c.fill(); c.lineWidth = 6; c.strokeStyle = '#fff4d8'; c.stroke(); c.fillStyle = '#fff4d8'; c.textAlign = 'left'; c.fillText(T.sub, 50, 952); }
+  if (T.badge) { c.save(); c.translate(1700, 190); c.rotate(.18); c.fillStyle = '#ffe14a'; c.strokeStyle = '#d6322b'; c.lineWidth = 10; c.beginPath(); c.roundRect(-160, -62, 320, 124, 30); c.fill(); c.stroke(); c.fillStyle = '#c0261f'; c.textAlign = 'center'; c.font = `bold 70px ${FONT}`; c.fillText(T.badge, 0, 4); c.restore(); }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- main loop
+const XF = .6;
+stage.start((t) => {
+  if (THUMB) { c.fillStyle = '#000'; c.fillRect(0, 0, 1920, 1080); drawThumb(EP.thumb); return; }
+  const tt = Math.min(t, EP.total - .001);
+  let idx = 0; for (let i = 0; i < EP.scenes.length; i++) if (tt >= EP.scenes[i].start) idx = i;
+  const sc = EP.scenes[idx], lt = tt - sc.start;
+  c.fillStyle = '#000'; c.fillRect(0, 0, 1920, 1080);
+  if (idx > 0 && lt < XF) {                        // cross-dissolve from the previous scene
+    const pv = EP.scenes[idx - 1]; withCam(camFor(idx - 1, pv, pv.len, pv.len), () => drawScene(pv, pv.len + lt, pv.len + XF));
+    c.save(); c.globalAlpha = ease(lt / XF); withCam(camFor(idx, sc, lt, sc.len), () => drawScene(sc, lt, sc.len)); c.restore();
+  } else withCam(camFor(idx, sc, lt, sc.len), () => drawScene(sc, lt, sc.len));
+  drawGrain(); vignette(); drawCaption(tt, idx);
+  if (tt > EP.total - 1.2) { c.fillStyle = `rgba(0,0,0,${clamp((tt - (EP.total - 1.2)) / 1)})`; c.fillRect(0, 0, 1920, 1080); }
+});
+</script>
+</body>
+</html>
