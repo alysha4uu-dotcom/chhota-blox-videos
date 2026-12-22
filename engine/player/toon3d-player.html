@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Ramayan 3D player</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+// Ramayan ("mytho" series) player, v2: real 3D. Every character is an actual rigged low-poly puppet
+// (torso/head/arms/legs as primitives) procedurally animated in three.js, standing in a real 3D set
+// (ground/sky/props), shot with a camera that actually dollies/pans/trucks through the space --
+// replacing the old flat 2D paper-cutout renderer (kept at toon-player.html) per the owner's request
+// for "3D animations and live people actions". The EPISODE JSON (same shape the 2D player used:
+// scenes with loc/sky/cast/fx/els/cam/shake/hardcut/focus/text/start/len/lead/voice/env) is injected
+// by tools/build_episode.py.
+import { ExplainerStage } from '/core/runtime/stage.js';
+import { createRng } from '/core/runtime/motion.js';
+import { THREE, createThreeStage } from '/core/runtime/three-helpers.js';
+
+const EP = /*EPISODE_JSON*/null;
+const Q = new URLSearchParams(location.search);
+const THUMB = Q.get('thumb') === '1';
+const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, PI = Math.PI;
+const FONT = '"FreeSans","Noto Sans Devanagari","Mukta",sans-serif';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => u * u * (3 - 2 * u);
+const rgb = a => `rgb(${a[0]},${a[1]},${a[2]})`;
+const hexOf = a => (a[0] << 16) | (a[1] << 8) | a[2];
+const shade = (a, k) => a.map(v => clamp(v * k, 0, 255));
+
+const stage = new ExplainerStage({ id: EP.id, title: EP.title, duration: THUMB ? 5 : EP.total, fps: 24, bg: '#8fc6ea', events: [] });
+const c = stage.ctx; // 2D overlay (captions / vignette / grain / thumbnail text), composited over the WebGL canvas
+
+// ================================================================== 3D WORLD / CAMERA SCAFFOLD
+const three = createThreeStage(stage, { background: '#8fc6ea', cameraPos: [0, 2.6, 11], fov: 38, exposure: 1.05 });
+three.lights.hemi.intensity = 1.0; three.lights.hemi.color.set(0xdfefff); three.lights.hemi.groundColor.set(0x6b5a46);
+three.lights.key.intensity = 2.0; three.lights.key.color.set(0xfff3dd); three.lights.key.position.set(6, 10, 6);
+three.lights.rim.intensity = 0.5; three.lights.fill.intensity = 0.35;
+const { scene, camera } = three;
+
+// ---------------------------------------------------------------- GOLD / CAST (same roster+appearance data as the 2D engine)
+const GOLD = [255, 205, 70];
+const CAST = {
+  ram:      { sp: 'h', skin: [100, 155, 228], bot: [252, 214, 80], sash: [230, 80, 60], hair: [34, 24, 40], hs: 'bun', crown: GOLD, ct: 'mukut', tilak: 1, jewel: 1, bare: 1, item: 'bow', quiver: 1 },
+  lakshman: { sp: 'h', skin: [240, 192, 142], bot: [245, 130, 50], sash: [250, 225, 110], hair: [34, 24, 28], hs: 'bun', crown: GOLD, ct: 'mukut', jewel: 1, bare: 1, item: 'bow', quiver: 1 },
+  bharat:   { sp: 'h', skin: [235, 188, 140], bot: [60, 140, 110], sash: [250, 225, 110], hair: [34, 24, 28], hs: 'short', crown: GOLD, ct: 'mukut', jewel: 1, bare: 1 },
+  shatrughan:{ sp: 'h', skin: [235, 185, 135], bot: [130, 80, 170], sash: [250, 225, 110], hair: [34, 24, 28], hs: 'short', crown: GOLD, ct: 'mukut', jewel: 1, bare: 1 },
+  sita:     { sp: 'h', f: 1, skin: [242, 198, 152], top: [250, 170, 50], bot: [250, 140, 40], long: 'skirt', hair: [30, 22, 28], hs: 'braid', bindi: 1, crown: GOLD, ct: 'tiara', jewel: 1 },
+  dashrath: { sp: 'h', skin: [222, 170, 120], top: [190, 40, 55], bot: [230, 190, 70], long: 'robe', hair: [210, 210, 215], hs: 'short', beard: [225, 225, 228], crown: GOLD, ct: 'big', jewel: 1, old: 1, z: 1.05 },
+  kaushalya:{ sp: 'h', f: 1, skin: [232, 184, 138], top: [200, 60, 110], bot: [200, 60, 110], long: 'skirt', hair: [60, 40, 40], hs: 'bunf', bindi: 1, crown: GOLD, ct: 'tiara', jewel: 1 },
+  sumitra:  { sp: 'h', f: 1, skin: [232, 184, 138], top: [60, 150, 120], bot: [60, 150, 120], long: 'skirt', hair: [60, 40, 40], hs: 'bunf', bindi: 1, crown: GOLD, ct: 'tiara', jewel: 1 },
+  kaikeyi:  { sp: 'h', f: 1, skin: [232, 184, 138], top: [120, 60, 160], bot: [120, 60, 160], long: 'skirt', hair: [40, 28, 34], hs: 'bunf', bindi: 1, crown: GOLD, ct: 'tiara', jewel: 1 },
+  manthara: { sp: 'h', f: 1, skin: [205, 160, 120], top: [80, 80, 90], bot: [80, 80, 90], long: 'skirt', hair: [170, 170, 175], hs: 'bunf', old: 1, bent: 1, item: 'staff', z: .95 },
+  vasishtha:{ sp: 'h', skin: [225, 175, 128], top: [245, 150, 40], bot: [245, 150, 40], long: 'robe', hair: [235, 235, 238], hs: 'jata', beard: [240, 240, 242], old: 1, item: 'staff', beads: 1 },
+  vishwamitra:{ sp: 'h', skin: [215, 165, 118], top: [235, 120, 40], bot: [235, 120, 40], long: 'robe', hair: [70, 55, 50], hs: 'jata', beard: [90, 75, 70], item: 'staff', beads: 1, tilak: 1 },
+  sage:     { sp: 'h', skin: [222, 172, 125], top: [245, 150, 40], bot: [245, 150, 40], long: 'robe', hair: [225, 225, 228], hs: 'jata', beard: [235, 235, 238], old: 1, item: 'staff', beads: 1 },
+  janak:    { sp: 'h', skin: [225, 175, 128], top: [60, 120, 190], bot: [230, 190, 70], long: 'robe', hair: [90, 80, 80], hs: 'short', beard: [110, 100, 100], crown: GOLD, ct: 'big', jewel: 1 },
+  king:     { sp: 'h', skin: [225, 175, 128], top: [200, 50, 60], bot: [230, 190, 70], long: 'robe', hair: [60, 45, 45], hs: 'short', crown: GOLD, ct: 'big', jewel: 1 },
+  queen:    { sp: 'h', f: 1, skin: [232, 184, 138], top: [185, 40, 120], bot: [185, 40, 120], long: 'skirt', hair: [50, 36, 40], hs: 'bunf', bindi: 1, crown: GOLD, ct: 'tiara', jewel: 1 },
+  minister: { sp: 'h', skin: [215, 165, 118], top: [70, 120, 170], bot: [240, 235, 220], long: 'robe', hair: [60, 45, 45], hs: 'turban' },
+  soldier:  { sp: 'h', skin: [200, 150, 105], top: [170, 60, 50], bot: [90, 70, 60], hair: [30, 22, 22], hs: 'turban', item: 'spear' },
+  villager: { sp: 'h', skin: [212, 162, 115], top: [90, 150, 205], bot: [240, 235, 220], hair: [40, 30, 30], hs: 'short' },
+  elder:    { sp: 'h', skin: [212, 162, 115], top: [240, 235, 220], bot: [240, 235, 220], long: 'robe', hair: [225, 225, 228], hs: 'turban', beard: [235, 235, 238], old: 1, item: 'staff' },
+  woman:    { sp: 'h', f: 1, skin: [225, 178, 130], top: [215, 75, 115], bot: [215, 75, 115], long: 'skirt', hair: [40, 28, 30], hs: 'braid', bindi: 1, jewel: 1 },
+  granny:   { sp: 'h', f: 1, skin: [215, 170, 125], top: [140, 110, 100], bot: [140, 110, 100], long: 'skirt', hair: [225, 225, 228], hs: 'bunf', old: 1, bent: 1, item: 'staff' },
+  boy:      { sp: 'h', skin: [235, 185, 135], top: [245, 195, 60], bot: [70, 130, 190], hair: [34, 24, 28], hs: 'short', z: .7 },
+  girl:     { sp: 'h', f: 1, skin: [238, 190, 145], top: [240, 110, 150], bot: [240, 110, 150], long: 'skirt', hair: [34, 24, 28], hs: 'braid', bindi: 1, z: .7 },
+  baby:     { sp: 'h', skin: [245, 200, 160], top: [255, 235, 190], bot: [255, 235, 190], hair: [34, 24, 28], hs: 'tuft', z: .5 },
+  guha:     { sp: 'h', skin: [165, 115, 82], top: [235, 235, 225], bot: [235, 235, 225], hair: [30, 22, 22], hs: 'turban', item: 'oar', bare: 1 },
+  shabri:   { sp: 'h', f: 1, skin: [178, 125, 92], top: [230, 150, 90], bot: [230, 150, 90], long: 'skirt', hair: [225, 225, 228], hs: 'bunf', old: 1, bent: 1, item: 'bowl' },
+  hanuman:  { sp: 'm', skin: [238, 150, 58], face: [252, 208, 160], bot: [235, 70, 50], sash: GOLD, hair: [238, 150, 58], hs: 'none', crown: GOLD, ct: 'small', jewel: 1, bare: 1, item: 'mace', tail: 1, z: 1.05 },
+  sugriv:   { sp: 'm', skin: [196, 130, 70], face: [244, 195, 150], bot: [70, 130, 190], sash: GOLD, hs: 'none', crown: GOLD, ct: 'small', bare: 1, tail: 1 },
+  vali:     { sp: 'm', skin: [215, 160, 70], face: [244, 200, 150], bot: [200, 60, 60], sash: GOLD, hs: 'none', crown: GOLD, ct: 'small', bare: 1, tail: 1, z: 1.15 },
+  angad:    { sp: 'm', skin: [205, 140, 80], face: [244, 198, 152], bot: [60, 150, 110], sash: GOLD, hs: 'none', bare: 1, tail: 1, z: .9 },
+  monkey:   { sp: 'm', skin: [190, 128, 75], face: [240, 195, 150], bot: [220, 160, 60], hs: 'none', bare: 1, tail: 1, z: .8 },
+  jambavan: { sp: 'b', skin: [105, 68, 52], face: [190, 150, 120], bot: [150, 80, 50], hs: 'none', bare: 1, z: 1.1 },
+  ravan:    { sp: 'd', skin: [70, 80, 135], top: [40, 30, 70], bot: [150, 35, 50], sash: GOLD, hair: [20, 14, 20], hs: 'none', crown: GOLD, ct: 'big', jewel: 1, bare: 1, heads: 1, z: 1.0, fang: 1, item: 'sword' },
+  kumbhkaran:{ sp: 'd', skin: [110, 140, 90], bot: [120, 60, 50], hair: [20, 14, 20], hs: 'none', bare: 1, horns: 1, fang: 1, z: 1.45, item: 'mace' },
+  vibhishan:{ sp: 'd', skin: [95, 165, 170], top: [60, 90, 150], bot: [60, 90, 150], long: 'robe', hair: [20, 14, 20], hs: 'short', crown: GOLD, ct: 'mukut', jewel: 1, z: 1.05 },
+  indrajit: { sp: 'd', skin: [120, 90, 150], bot: [90, 40, 120], sash: GOLD, hair: [20, 14, 20], hs: 'bun', crown: GOLD, ct: 'mukut', bare: 1, fang: 1, item: 'bow' },
+  rakshas:  { sp: 'd', skin: [130, 90, 150], bot: [90, 60, 60], hair: [20, 14, 20], hs: 'none', bare: 1, horns: 1, fang: 1, item: 'mace', z: 1.1 },
+  rakshasi: { sp: 'd', f: 1, skin: [150, 90, 160], top: [110, 40, 90], bot: [110, 40, 90], long: 'skirt', hair: [20, 14, 20], hs: 'long', horns: 1, fang: 1 },
+  shurpanakha:{ sp: 'd', f: 1, skin: [165, 100, 170], top: [210, 60, 120], bot: [210, 60, 120], long: 'skirt', hair: [20, 14, 20], hs: 'long', horns: 1, fang: 1, jewel: 1 },
+  maricha:  { sp: 'd', skin: [100, 120, 95], top: [100, 70, 40], bot: [100, 70, 40], long: 'robe', hair: [40, 30, 20], hs: 'jata', horns: 1, fang: 1, item: 'staff' },
+  monk:     { sp: 'h', skin: [215, 165, 118], top: [245, 150, 40], bot: [245, 150, 40], long: 'robe', hair: [60, 45, 40], hs: 'jata', beard: [60, 45, 40], item: 'staff', beads: 1 },
+  baby_ram: { sp: 'h', skin: [110, 160, 230], top: [255, 235, 190], bot: [255, 235, 190], hair: [34, 24, 28], hs: 'tuft', z: .5 },
+  baby_lak: { sp: 'h', skin: [242, 195, 145], top: [255, 215, 170], bot: [255, 215, 170], hair: [34, 24, 28], hs: 'tuft', z: .48 },
+  baby_bharat: { sp: 'h', skin: [238, 190, 142], top: [200, 235, 215], bot: [200, 235, 215], hair: [34, 24, 28], hs: 'tuft', z: .48 },
+  baby_shat: { sp: 'h', skin: [238, 188, 140], top: [225, 205, 245], bot: [225, 205, 245], hair: [34, 24, 28], hs: 'tuft', z: .48 },
+  kid_ram:  { sp: 'h', skin: [105, 158, 230], bot: [252, 214, 80], sash: [230, 80, 60], hair: [34, 24, 40], hs: 'bun', bare: 1, tilak: 1, z: .72 },
+  kid_lak:  { sp: 'h', skin: [242, 195, 145], bot: [245, 130, 50], sash: [250, 225, 110], hair: [34, 24, 28], hs: 'bun', bare: 1, z: .7 },
+  kid_bharat: { sp: 'h', skin: [238, 190, 142], bot: [60, 140, 110], sash: [250, 225, 110], hair: [34, 24, 28], hs: 'short', bare: 1, z: .7 },
+  kid_shat: { sp: 'h', skin: [238, 188, 140], bot: [130, 80, 170], sash: [250, 225, 110], hair: [34, 24, 28], hs: 'short', bare: 1, z: .68 },
+  vishnu:   { sp: 'h', skin: [95, 145, 225], bot: [252, 214, 80], sash: [250, 120, 70], hair: [30, 24, 44], hs: 'none', crown: GOLD, ct: 'big', jewel: 1, bare: 1, glow: 1, tilak: 1 },
+  brahma:   { sp: 'h', skin: [255, 205, 130], top: [255, 235, 200], bot: [255, 235, 200], long: 'robe', hair: [240, 240, 240], hs: 'jata', beard: [245, 245, 245], old: 1, glow: 1 },
+  indra:    { sp: 'h', skin: [250, 200, 140], top: [120, 90, 200], bot: [250, 220, 100], long: 'robe', hair: [40, 30, 40], hs: 'short', crown: GOLD, ct: 'big', jewel: 1, glow: 1 },
+  devta:    { sp: 'h', skin: [255, 200, 140], top: [255, 150, 90], bot: [255, 215, 110], long: 'robe', hair: [40, 30, 40], hs: 'short', crown: GOLD, ct: 'mukut', jewel: 1, glow: 1 },
+  agnidev:  { sp: 'h', skin: [255, 150, 70], top: [255, 120, 40], bot: [255, 200, 70], long: 'robe', hair: [255, 210, 80], hs: 'short', beard: [255, 220, 120], crown: GOLD, ct: 'big', jewel: 1, glow: 1, z: 1.15, item: 'kalash' },
+  rishyashringa: { sp: 'h', skin: [225, 178, 130], top: [235, 130, 50], bot: [235, 130, 50], long: 'robe', hair: [60, 45, 40], hs: 'jata', beads: 1, tilak: 1 },
+  sumantra: { sp: 'h', skin: [215, 165, 118], top: [70, 120, 170], bot: [240, 235, 220], long: 'robe', hair: [225, 225, 228], hs: 'turban', old: 1 },
+  shanta:   { sp: 'h', f: 1, skin: [235, 190, 145], top: [70, 160, 150], bot: [70, 160, 150], long: 'skirt', hair: [34, 24, 28], hs: 'braid', bindi: 1, crown: GOLD, ct: 'tiara', jewel: 1 },
+  surya:    { sp: 'h', skin: [255, 190, 80], top: [255, 150, 40], bot: [255, 150, 40], long: 'robe', hair: [140, 70, 30], hs: 'short', crown: GOLD, ct: 'big', jewel: 1, glow: 1 },
+};
+const ALIAS = { dasharath: 'dashrath', ayodhya_king: 'dashrath', lakshman_: 'lakshman', rama: 'ram', jatayu: 'ram' };
+
+// ================================================================== PUPPET RIG (shared skeleton for every character)
+function capsule(r, len, color, opts = {}) {
+  let geo;
+  try { geo = new THREE.CapsuleGeometry(r, Math.max(0.001, len - 2 * r), 4, 8); }
+  catch { geo = new THREE.CylinderGeometry(r, r, len, 8); }
+  const mat = new THREE.MeshStandardMaterial({ color: hexOf(color), roughness: opts.rough ?? 0.75, metalness: opts.metal ?? 0.05, transparent: true, opacity: 1 });
+  return new THREE.Mesh(geo, mat);
+}
+function faceTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 160;
+  const g = cv.getContext('2d');
+  return { cv, g, tex: new THREE.CanvasTexture(cv) };
+}
+function drawFace(fc, P, mood, mo, blink, look) {
+  const g = fc.g, n = 160; g.clearRect(0, 0, n, n);
+  const angry = mood === 'angry', sad = mood === 'sad' || mood === 'worried' || mood === 'scared', wide = mood === 'surprised' || mood === 'scared', joy = mood === 'happy' || mood === 'laugh' || mood === 'proud';
+  const eyeCol = (P.sp === 'd' && (mood === 'angry' || mood === 'smirk')) ? '#d02828' : '#241820';
+  const ex = 30 * (look || 0);
+  for (const sx of [-1, 1]) {
+    const cx = n / 2 + sx * 26 + ex, cy = n / 2 - 6;
+    if (blink) { g.strokeStyle = '#241820'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx - 10, cy); g.quadraticCurveTo(cx, cy + 5, cx + 10, cy); g.stroke(); }
+    else {
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx, cy, wide ? 13 : 10, wide ? 14 : (angry ? 7 : 10), 0, 0, TAU); g.fill();
+      g.fillStyle = eyeCol; g.beginPath(); g.arc(cx + 2, cy + 1, wide ? 6 : 5, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath();
+      if (angry) g.moveTo(cx - 12, cy - 13), g.lineTo(cx + 11, cy - 7);
+      else if (sad) g.moveTo(cx - 11, cy - 10), g.lineTo(cx + 11, cy - 14);
+      else g.moveTo(cx - 11, cy - 12), g.lineTo(cx + 11, cy - 12);
+      g.stroke();
+    }
+  }
+  const my = n / 2 + 34, mw = 16 + mo * 30;
+  g.strokeStyle = '#8a2430'; g.fillStyle = '#8a2430'; g.lineWidth = 3;
+  g.beginPath();
+  if (joy && !mo) { g.moveTo(n / 2 - 16, my - 3); g.quadraticCurveTo(n / 2, my + 16, n / 2 + 16, my - 3); g.fill(); }
+  else if (sad && !mo) { g.moveTo(n / 2 - 14, my + 6); g.quadraticCurveTo(n / 2, my - 7, n / 2 + 14, my + 6); g.stroke(); }
+  else if (mo > 0.03) { g.ellipse(n / 2, my, mw * 0.32, 6 + mo * 16, 0, 0, TAU); g.fill(); }
+  else { g.moveTo(n / 2 - 13, my); g.lineTo(n / 2 + 13, my); g.stroke(); }
+  if (P.tilak) { g.fillStyle = '#c23a2e'; g.beginPath(); g.ellipse(n / 2, n / 2 - 46, 3.4, 9, 0, 0, TAU); g.fill(); }
+  if (P.bindi) { g.fillStyle = '#c23a2e'; g.beginPath(); g.arc(n / 2, n / 2 - 42, 3.6, 0, TAU); g.fill(); }
+  fc.tex.needsUpdate = true;
+}
+const ITEM_GEO = {
+  bow: () => { const g = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.018, 6, 16, PI * 1.3), new THREE.MeshStandardMaterial({ color: 0x5a3a20 })); g.rotation.z = PI * 0.35; return g; },
+  staff: () => capsule(0.02, 0.9, [120, 85, 50]),
+  spear: () => { const g = new THREE.Group(); const s = capsule(0.018, 0.8, [110, 80, 50]); g.add(s); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.7 })); tip.position.y = 0.47; g.add(tip); return g; },
+  sword: () => { const g = new THREE.Group(); const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.01), new THREE.MeshStandardMaterial({ color: 0xcfd6dc, metalness: 0.8, roughness: 0.25 })); blade.position.y = 0.25; g.add(blade); const hilt = capsule(0.02, 0.12, [90, 60, 30]); g.add(hilt); return g; },
+  mace: () => { const g = new THREE.Group(); g.add(capsule(0.02, 0.5, [90, 60, 30])); const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.6, roughness: 0.4 })); head.position.y = 0.28; g.add(head); return g; },
+  oar: () => { const g = new THREE.Group(); g.add(capsule(0.016, 0.85, [110, 80, 50])); const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.015), new THREE.MeshStandardMaterial({ color: 0x8a6030 })); blade.position.y = 0.5; g.add(blade); return g; },
+  bowl: () => new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.05, 10), new THREE.MeshStandardMaterial({ color: 0xcf9a4a })),
+  kalash: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshStandardMaterial({ color: 0xcf9a4a, metalness: 0.5 }))); const cone = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 6), new THREE.MeshStandardMaterial({ color: 0x5a8a50 })); cone.position.y = 0.1; g.add(cone); return g; },
+};
+
+function buildPuppet(P) {
+  const sp = P.sp, isF = !!P.f, z = P.z || 1;
+  const legLen = sp === 'b' ? 0.52 : sp === 'm' ? 0.55 : 0.78, torsoLen = sp === 'b' ? 0.62 : 0.62, headR = sp === 'b' ? 0.22 : 0.19;
+  const skinCol = P.sp !== 'h' && P.face ? P.face : P.skin;
+  const clothTop = P.top || (P.bare ? P.skin : P.skin), clothBot = P.bot || P.skin;
+  const root = new THREE.Group();
+  const hips = new THREE.Group(); hips.position.y = legLen; root.add(hips);
+  // legs
+  function leg(side) {
+    const hip = new THREE.Group(); hip.position.x = side * 0.11;
+    const thigh = capsule(0.085, legLen * 0.52, clothBot); thigh.position.y = -legLen * 0.26; hip.add(thigh);
+    const knee = new THREE.Group(); knee.position.y = -legLen * 0.52; hip.add(knee);
+    const shin = capsule(0.07, legLen * 0.48, P.bare && sp !== 'h' ? skinCol : clothBot); shin.position.y = -legLen * 0.24; knee.add(shin);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.17), new THREE.MeshStandardMaterial({ color: 0x2a2018 })); foot.position.set(0, -legLen * 0.48 - 0.02, 0.05); knee.add(foot);
+    hips.add(hip); return { hip, knee };
+  }
+  const lLeg = leg(-1), rLeg = leg(1);
+  // torso
+  const torsoPivot = new THREE.Group(); hips.add(torsoPivot);
+  const torso = capsule(sp === 'b' ? 0.26 : 0.19, torsoLen, clothTop, { rough: 0.8 }); torso.position.y = torsoLen * 0.42; torsoPivot.add(torso);
+  if (P.sash) { const belt = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.03, 6, 16), new THREE.MeshStandardMaterial({ color: hexOf(P.sash), metalness: 0.4, roughness: 0.4 })); belt.rotation.x = PI / 2; belt.position.y = torsoLen * 0.08; torsoPivot.add(belt); }
+  // neck + head
+  const neck = new THREE.Group(); neck.position.y = torsoLen * 0.9; torsoPivot.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 14, 12), new THREE.MeshStandardMaterial({ color: hexOf(skinCol), roughness: 0.6 })); head.position.y = headR + 0.03; neck.add(head);
+  const fc = faceTexture();
+  const facePlane = new THREE.Mesh(new THREE.PlaneGeometry(headR * 1.5, headR * 1.5), new THREE.MeshBasicMaterial({ map: fc.tex, transparent: true }));
+  facePlane.position.set(0, headR + 0.03, headR * 1.04); neck.add(facePlane);
+  // hair / headgear
+  if (P.hs && P.hs !== 'none') {
+    const hc = P.hair || [30, 20, 20];
+    let hair;
+    if (P.hs === 'jata' || P.hs === 'long') { hair = capsule(0.07, headR * 1.6, hc); hair.position.set(0, headR + 0.03 - headR * 0.3, -headR * 0.6); hair.rotation.x = 0.35; }
+    else if (P.hs === 'braid') { hair = capsule(0.05, headR * 1.8, hc); hair.position.set(0, headR * 0.3, -headR * 0.7); hair.rotation.x = 0.55; }
+    else { hair = new THREE.Mesh(new THREE.SphereGeometry(headR * 1.05, 10, 8, 0, TAU, 0, PI * 0.55), new THREE.MeshStandardMaterial({ color: hexOf(hc) })); hair.position.y = headR + 0.06; }
+    neck.add(hair);
+  }
+  if (P.crown) {
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(headR * (P.ct === 'big' ? 0.95 : 0.7), headR * (P.ct === 'big' ? 1.0 : 0.6), 8), new THREE.MeshStandardMaterial({ color: hexOf(P.crown), metalness: 0.75, roughness: 0.25 }));
+    crown.position.y = headR + 0.03 + headR * 0.75; neck.add(crown);
+  }
+  if (P.horns) {
+    for (const s of [-1, 1]) { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0x3a2a20 })); horn.position.set(s * headR * 0.6, headR + 0.1, 0); horn.rotation.z = s * -0.3; neck.add(horn); }
+  }
+  if (P.glow) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+    const grd = g.createRadialGradient(32, 32, 2, 32, 32, 32); grd.addColorStop(0, 'rgba(255,230,150,.9)'); grd.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.set(0.9, 0.9, 1); halo.position.y = headR + 0.05; neck.add(halo);
+  }
+  // arms
+  function arm(side) {
+    const shoulder = new THREE.Group(); shoulder.position.set(side * 0.22, torsoLen * 0.82, 0); torsoPivot.add(shoulder);
+    const sleeveCol = (P.long === 'robe' && !P.bare) ? clothTop : skinCol;
+    const upper = capsule(0.055, 0.32, sleeveCol); upper.position.y = -0.16; shoulder.add(upper);
+    const elbow = new THREE.Group(); elbow.position.y = -0.32; shoulder.add(elbow);
+    const fore = capsule(0.047, 0.3, P.bare || sp !== 'h' ? skinCol : sleeveCol); fore.position.y = -0.15; elbow.add(fore);
+    const hand = new THREE.Group(); hand.position.y = -0.3; elbow.add(hand);
+    const handMesh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshStandardMaterial({ color: hexOf(skinCol) })); hand.add(handMesh);
+    return { shoulder, elbow, hand };
+  }
+  const lArm = arm(-1), rArm = arm(1);
+  // item in right hand (added/removed per act in pose())
+  let itemMesh = null;
+  if (P.item && ITEM_GEO[P.item]) { itemMesh = ITEM_GEO[P.item](); itemMesh.visible = false; rArm.hand.add(itemMesh); }
+  // tail (monkeys)
+  let tail = null;
+  if (P.tail) {
+    tail = new THREE.Group(); hips.add(tail);
+    let prev = tail, seg; for (let i = 0; i < 4; i++) { seg = new THREE.Group(); seg.position.y = i === 0 ? -0.05 : -0.18; prev.add(seg); const m = capsule(0.045 - i * 0.006, 0.2, P.skin); m.position.y = -0.1; m.rotation.x = -0.5; seg.add(m); prev = seg; }
+    tail.rotation.x = -0.6;
+  }
+  root.scale.setScalar(z);
+  return { root, hips, torsoPivot, neck, head, fc, lLeg, rLeg, lArm, rArm, tail, itemMesh, P, torsoLen, legLen };
+}
+
+// ================================================================== PROCEDURAL ACTING (per-act joint pose, continuous for the whole shot)
+function poseRig(rig, pdef, t, D, env) {
+  const P = rig.P, act0 = pdef.act || 'stand', speaking = !!pdef.say;
+  const lt = t;
+  const mo = speaking ? clamp(env ? env(lt) : (.5 + .5 * sin(t * 14)) * .6) : 0;
+  const moving = pdef.x1 != null && Math.abs(pdef.x1 - pdef.x) > 0.3;
+  let act = act0; if (moving && (act === 'stand' || act === 'talk')) act = 'walk';
+  const walk = act === 'walk' || act === 'run', fast = act === 'run' ? 1.7 : 1;
+  const ph = t * 8.6 * fast + (pdef.x || 0) * .6;
+  const breath = 0.012 * sin(t * 2.2 + (pdef.x || 0) * .4);
+  const idlePh = (pdef.x || 0) * 1.3 + (pdef.si || 0) * 1.7;
+  const idle = !speaking && (act === 'stand' || act === 'talk');
+  const bt = (t + (pdef.x || 0) * .3) % 3.4, blink = bt > 3.27;
+  const mood = pdef.mood || 'neutral';
+
+  let bodyY = rig.legLen, torsoRotX = 0, torsoRotZ = 0, headTiltZ = 0, headTiltX = 0, look = pdef.look != null ? pdef.look : 0.35;
+  let lSh = { x: 0.08, z: 0.08 }, rSh = { x: 0.08, z: -0.08 }, lEl = 0.15, rEl = 0.15;
+  let lHip = 0, rHip = 0, lKnee = 0, rKnee = 0;
+  let showItem = false;
+
+  if (idle) { headTiltZ = 0.06 * sin(t * .55 + idlePh); torsoRotZ = headTiltZ * 0.3; look += 0.18 * sin(t * .3 + idlePh * .8); lSh.z += 0.05 * sin(t * .7 + idlePh); rSh.z -= 0.05 * sin(t * .7 + idlePh + 1); }
+  if (walk) {
+    lHip = 0.55 * sin(ph); rHip = -0.55 * sin(ph);
+    lKnee = Math.max(0, -0.9 * sin(ph)); rKnee = Math.max(0, 0.9 * sin(ph));
+    rSh.x = 0.3 * sin(ph); lSh.x = -0.3 * sin(ph);
+    bodyY = rig.legLen - Math.abs(sin(ph)) * 0.04 * fast;
+  }
+  switch (act) {
+    case 'talk': case 'stand': if (speaking) { rSh.x = -0.9 - 0.5 * mo; rEl = 0.9 * mo + 0.3; headTiltZ = 0.1 * sin(t * 2.2); showItem = true; } break;
+    case 'pray': lSh.x = rSh.x = -1.3; lSh.z = -0.25; rSh.z = 0.25; lEl = rEl = 1.9; headTiltX = 0.12; break;
+    case 'point': rSh.x = -1.35; rEl = 0.15; showItem = true; break;
+    case 'raise': case 'cheer': lSh.z = 2.6 + 0.1 * sin(t * 6); rSh.z = -2.6 - 0.1 * sin(t * 6); lSh.x = rSh.x = -0.3; if (act === 'cheer') bodyY = rig.legLen + Math.abs(sin(t * 6)) * 0.05; break;
+    case 'bow': torsoRotX = 0.55; lSh.x = -0.4; rSh.x = -0.4; headTiltX = 0.2; break;
+    case 'hold': lSh.x = rSh.x = -1.0; lEl = rEl = 1.3; showItem = true; break;
+    case 'sit': bodyY = rig.legLen * 0.52; lHip = -1.3; rHip = -1.3; lKnee = 1.5; rKnee = 1.5; rSh.x = speaking ? -0.7 - 0.4 * mo : -0.2; break;
+    case 'kneel': bodyY = rig.legLen * 0.62; lHip = -1.8; lKnee = 2.1; rHip = -0.6; rKnee = 0.3; break;
+    case 'sad': case 'cry': rSh.x = -1.4 + 0.1 * sin(t * 7); rEl = 1.6; headTiltZ = 0.25; torsoRotX = 0.08; break;
+    case 'wave': rSh.x = -1.6; rSh.z = -0.2 + 0.5 * sin(t * 8); rEl = 0.5; break;
+    case 'hug': lSh.x = rSh.x = -1.0; lSh.z = 0.6; rSh.z = -0.6; lEl = rEl = 1.5; break;
+    case 'fight': rSh.x = -1.8 + 0.2 * sin(t * 7); rEl = 1.3; lSh.x = -0.3; lSh.z = 0.5; bodyY = rig.legLen - Math.abs(sin(t * 7)) * 0.03; lHip = 0.2; rHip = -0.2; showItem = true; break;
+    case 'think': rSh.x = -1.7; rEl = 2.1; headTiltZ = 0.2; break;
+    case 'fall': torsoRotX = PI / 2 - 0.1; bodyY = rig.legLen * 0.25; break;
+    case 'lie': torsoRotX = PI / 2; bodyY = rig.legLen * 0.2; break;
+    case 'fly': torsoRotX = 1.15; lSh.x = rSh.x = -2.3; lSh.z = -0.3; rSh.z = 0.3; bodyY = rig.legLen + 0.6 + 0.04 * sin(t * 3); lHip = rHip = -0.4; break;
+    case 'stoop': torsoRotX = 0.3; rSh.x = -1.0; showItem = true; break;
+    case 'plead': lSh.x = rSh.x = -1.4; lSh.z = -0.2; rSh.z = 0.2; lEl = rEl = 1.0; bodyY = rig.legLen - 0.03; headTiltZ = 0.15; break;
+    default: break;
+  }
+  if (P.bent) torsoRotX += 0.35;
+  rig.hips.position.y = bodyY + breath;
+  rig.torsoPivot.rotation.x = torsoRotX; rig.torsoPivot.rotation.z = torsoRotZ;
+  rig.neck.rotation.z = headTiltZ; rig.neck.rotation.x = headTiltX; rig.neck.rotation.y = look * 0.5;
+  rig.lArm.shoulder.rotation.x = lSh.x; rig.lArm.shoulder.rotation.z = lSh.z; rig.lArm.elbow.rotation.x = lEl;
+  rig.rArm.shoulder.rotation.x = rSh.x; rig.rArm.shoulder.rotation.z = rSh.z; rig.rArm.elbow.rotation.x = rEl;
+  rig.lLeg.hip.rotation.x = lHip; rig.lLeg.knee.rotation.x = lKnee;
+  rig.rLeg.hip.rotation.x = rHip; rig.rLeg.knee.rotation.x = rKnee;
+  if (rig.tail) rig.tail.rotation.z = 0.25 * sin(t * 2.4);
+  if (rig.itemMesh) rig.itemMesh.visible = showItem || act === 'bow' || act === 'hold' || act === 'fight' || act === 'point' || act === 'talk' || act === 'stand' || act === 'walk';
+  drawFace(rig.fc, P, mood, mo, blink, look);
+}
+
+// ================================================================== 3D LOCATION SETS (grouped into reusable set categories)
+function groundPlane(color, y = 0, size = 40) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color: hexOf(color), roughness: 1 })); m.rotation.x = -PI / 2; m.position.y = y; return m; }
+function tree(x, z, s = 1) { const g = new THREE.Group(); const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * s, 0.11 * s, 1.1 * s, 6), new THREE.MeshStandardMaterial({ color: 0x6b4a2a })); trunk.position.y = 0.55 * s; g.add(trunk); const top = new THREE.Mesh(new THREE.ConeGeometry(0.6 * s, 1.3 * s, 8), new THREE.MeshStandardMaterial({ color: 0x3f8a4a })); top.position.y = 1.5 * s; g.add(top); g.position.set(x, 0, z); return g; }
+function hut(x, z, s = 1, roofCol = 0xc06a3a) { const g = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7 * s, 0.75 * s, 0.9 * s, 10), new THREE.MeshStandardMaterial({ color: 0xd9c49a })); base.position.y = 0.45 * s; g.add(base); const roof = new THREE.Mesh(new THREE.ConeGeometry(0.95 * s, 0.7 * s, 10), new THREE.MeshStandardMaterial({ color: roofCol })); roof.position.y = 1.25 * s; g.add(roof); g.position.set(x, 0, z); return g; }
+function house(x, z, s = 1) { const g = new THREE.Group(); const base = new THREE.Mesh(new THREE.BoxGeometry(1.1 * s, 1.1 * s, 1.0 * s), new THREE.MeshStandardMaterial({ color: 0xead9ad })); base.position.y = 0.55 * s; g.add(base); const roof = new THREE.Mesh(new THREE.ConeGeometry(0.85 * s, 0.6 * s, 4), new THREE.MeshStandardMaterial({ color: 0xa54a35 })); roof.rotation.y = PI / 4; roof.position.y = 1.4 * s; g.add(roof); g.position.set(x, 0, z); return g; }
+function palaceTower(x, z, s = 1) { const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * s, 0.55 * s, 2.1 * s, 10), new THREE.MeshStandardMaterial({ color: 0xf0d79a, metalness: 0.1, roughness: 0.6 })); body.position.y = 1.05 * s; g.add(body); const dome = new THREE.Mesh(new THREE.SphereGeometry(0.46 * s, 10, 8, 0, TAU, 0, PI / 2), new THREE.MeshStandardMaterial({ color: 0xffd766, metalness: 0.6, roughness: 0.3 })); dome.position.y = 2.1 * s; g.add(dome); const spire = new THREE.Mesh(new THREE.ConeGeometry(0.05 * s, 0.4 * s, 6), new THREE.MeshStandardMaterial({ color: 0xffd766, metalness: 0.7 })); spire.position.y = 2.1 * s + 0.46 * s + 0.2 * s; g.add(spire); g.position.set(x, 0, z); return g; }
+function mountainRange(z, colorA = 0x9aa9c0, colorB = 0x7b8aa6) { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(2.2 + (i % 3), 2.6 + (i % 2) * 1.3, 5), new THREE.MeshStandardMaterial({ color: i % 2 ? colorA : colorB, flatShading: true })); m.position.set(-11 + i * 4.4, (2.6 + (i % 2) * 1.3) / 2 - 0.2, z); g.add(m); } return g; }
+function water(color, y = -0.02, size = 40) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color: hexOf(color), roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.92 })); m.rotation.x = -PI / 2; m.position.y = y; return m; }
+function fireGroup(x, z) { const g = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 0.15, 10), new THREE.MeshStandardMaterial({ color: 0x4a3a2a })); g.add(base); const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 8), new THREE.MeshStandardMaterial({ color: 0xff8a30, emissive: 0xff5500, emissiveIntensity: 1.3 })); flame.position.y = 0.4; g.add(flame); const light = new THREE.PointLight(0xff8a30, 2.5, 6); light.position.y = 0.5; g.add(light); g.position.set(x, 0.07, z); g.userData.flicker = flame; return g; }
+function flagRow(z, n, color = 0xd84a3c) { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const pole = capsule(0.02, 1.4, [90, 70, 50]); pole.position.set(-8 + i * (16 / (n - 1)), 0.7, z); g.add(pole); const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.26), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide })); flag.position.set(-8 + i * (16 / (n - 1)) + 0.22, 1.25, z); g.add(flag); } return g; }
+
+const SKY_COL = { day: 0x8fc6ea, sunrise: 0xf3b27a, dusk: 0x7a5e8a, night: 0x0c1430, bright: 0xaee0ff, storm: 0x707a86, heaven: 0xfff4da };
+function buildWorld(loc, sky) {
+  const g = new THREE.Group();
+  const skyCol = SKY_COL[sky] || 0x8fc6ea;
+  scene.background = new THREE.Color(skyCol);
+  const sun = new THREE.DirectionalLight(0xffffff, 0.0); // placeholder so per-loc tweaks below are simple no-ops if unused
+  const add = x => g.add(x);
+  switch (true) {
+    case /^(palace|gate)/.test(loc): add(groundPlane([225, 205, 160])); add(palaceTower(-5, -11, 1.1)); add(palaceTower(5, -11.5, .9)); add(mountainRange(-16)); if (loc === 'gate') add(flagRow(-6, 5)); break;
+    case /^(court|hall|lankahall)/.test(loc): add(groundPlane(loc === 'lankahall' ? [70, 45, 70] : [200, 175, 140])); { const wall = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 0.3), new THREE.MeshStandardMaterial({ color: loc === 'lankahall' ? 0x5a3550 : 0xd9c49a })); wall.position.set(0, 2.5, -7); add(wall); } break;
+    case /^(room|bedroom)/.test(loc): add(groundPlane([150, 120, 95])); { const wall = new THREE.Mesh(new THREE.BoxGeometry(12, 4, 0.3), new THREE.MeshStandardMaterial({ color: 0x7a5a48 })); wall.position.set(0, 2, -5); add(wall); } break;
+    case /^(garden|ashram)/.test(loc): add(groundPlane([95, 165, 80])); for (let i = 0; i < 5; i++) add(tree(-8 + i * 4, -4 - (i % 2) * 2, 1 + (i % 3) * .2)); add(mountainRange(-16)); if (loc === 'ashram') add(hut(-6, -3, 1.2, 0xb06a38)); break;
+    case /^street/.test(loc): add(groundPlane([210, 185, 140])); for (let i = 0; i < 6; i++) add(house(-10 + i * 4, -5, 1 + (i % 2) * .15)); break;
+    case /^(hut|river|ganga)/.test(loc): add(groundPlane([100, 165, 85])); add(water([90, 165, 205], -0.02, 40)); if (loc === 'hut') add(hut(4, -3, 1.4)); add(mountainRange(-16)); break;
+    case /^yajna/.test(loc): add(groundPlane([150, 120, 80])); add(fireGroup(0, -3)); for (let i = 0; i < 4; i++) add(tree(-9 + i * 6, -7, 1.3)); break;
+    case /^(forest|deepforest)/.test(loc): { const dark = loc === 'deepforest'; add(groundPlane(dark ? [45, 60, 48] : [70, 135, 70])); for (let i = 0; i < 9; i++) add(tree(-10 + i * 2.4, -4 - (i % 3) * 2.5, 0.9 + (i % 3) * .3)); } break;
+    case /^(sea|lankashore|lanka)/.test(loc): add(groundPlane([215, 190, 145])); add(water([40, 110, 180], -0.02, 46)); if (/lanka/.test(loc)) { add(palaceTower(-2, -8, 1.8)); add(palaceTower(2.5, -9, 1.5)); add(palaceTower(-5, -7, 1.2)); } break;
+    case /^(mountain|cave)/.test(loc): add(groundPlane([110, 150, 95])); add(mountainRange(-10, 0xb7c3d6, 0x8b98ad)); if (loc === 'cave') { const mouth = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 10, 0, TAU, 0, PI / 2), new THREE.MeshStandardMaterial({ color: 0x1c1816 })); mouth.position.set(0, 0, -2); add(mouth); } break;
+    case /^battle/.test(loc): add(groundPlane([150, 120, 95])); add(flagRow(-5, 5, 0xc83a30)); add(mountainRange(-16, 0x8a7a92, 0x6b5c78)); break;
+    case /^(night|sky|heaven)/.test(loc): add(groundPlane(loc === 'heaven' ? [255, 248, 225] : [60, 85, 70])); if (loc === 'heaven') { const mist = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff4da, transparent: true, opacity: 0.12 })); add(mist); } break;
+    default: add(groundPlane([150, 190, 100])); add(mountainRange(-14));
+  }
+  return g;
+}
+
+// ================================================================== SCENE MANAGEMENT (scene root holds world + puppets; crossfades by opacity)
+const puppetCache = new Map(); // key -> rig (reused per cast slot across the episode to avoid rebuild cost)
+function rigFor(key, kind) {
+  if (!puppetCache.has(key)) { const P = CAST[ALIAS[kind] || kind] || CAST.villager; puppetCache.set(key, buildPuppet(P)); }
+  return puppetCache.get(key);
+}
+function setOpacity(group, o) { group.traverse(n => { if (n.material) { n.material.transparent = true; n.material.opacity = o; } if (n.isSprite) n.material.opacity = o * (n.material.userData?.baseOp ?? 1); }); }
+function sceneRoot(sc, idx) {
+  if (sc._root) return sc._root;
+  const g = new THREE.Group();
+  g.add(buildWorld(sc.loc || 'plain', sc.sky));
+  const n = (sc.cast || []).length;
+  sc._cast = (sc.cast || []).map((m, i) => {
+    const x = m.x != null ? m.x : (n === 1 ? 640 : 1280 * (i + 1) / (n + 1));
+    const flip = m.flip != null ? !!m.flip : (n > 1 ? x > 640 : false);
+    return Object.assign({}, m, { x, flip, si: idx });
+  });
+  sc._rigs = sc._cast.map((m, i) => { const rig = rigFor(`${idx}_${i}`, m.kind); g.add(rig.root); return rig; });
+  const envArr = sc.env || null;
+  sc._env = envArr ? (lt) => { if (lt < 0) return 0; const k = lt * 30, i = Math.floor(k), f = k - i; const a = envArr[i] ?? 0, b = envArr[i + 1] ?? 0; return (a + (b - a) * f) / 100; } : null;
+  sc._root = g; scene.add(g);
+  return g;
+}
+function positionCast(sc) {
+  const n = sc._cast.length;
+  sc._cast.forEach((m, i) => {
+    const rig = sc._rigs[i];
+    const px = (m.x / 1280 - 0.5) * 11;
+    const pz = (m.back ? -2.4 : 0) - i * 0.0; // keep same depth row unless 'back'
+    rig.root.position.set(px, 0, pz);
+    rig.root.scale.setScalar((m.s || 1) * (m.kind ? (CAST[ALIAS[m.kind] || m.kind] || CAST.villager).z || 1 : 1) * 0.72);
+    rig.root.rotation.y = m.flip ? PI : 0;
+  });
+}
+
+// ================================================================== CAMERA (real 3D multi-shot dolly/truck, cuts every ~4.4s so no scene holds one static frame)
+const SHOT_LEN = 4.4;
+function camStyle(k) {
+  switch (k) {
+    case 'in': return { zr: [9.5, 6.5], xr: [-1, 1], yr: [2.2, 2.6] };
+    case 'out': return { zr: [6.5, 10], xr: [-1, 1], yr: [2.2, 2.6] };
+    case 'left': return { zr: [8, 8], xr: [-3.5, 3.5], yr: [2.2, 2.6] };
+    case 'right': return { zr: [8, 8], xr: [-3.5, 3.5], yr: [2.2, 2.6] };
+    case 'close': return { zr: [4.2, 5.2], xr: [-0.6, 0.6], yr: [2.4, 2.7] };
+    case 'still': return { zr: [8.2, 8.6], xr: [-0.3, 0.3], yr: [2.3, 2.4] };
+    case 'shake': return { zr: [7.6, 8.2], xr: [-1, 1], yr: [2.2, 2.5] };
+    default: return { zr: [7.2, 9.4], xr: [-2.2, 2.2], yr: [2.1, 2.7] };
+  }
+}
+function camWaypoint(si, idx, k) { const r = createRng(9000 + (si || 0) * 131 + idx * 17), s = camStyle(k); return { z: lerp(s.zr[0], s.zr[1], r()), x: lerp(s.xr[0], s.xr[1], r()), y: lerp(s.yr[0], s.yr[1], r()) }; }
+function camFor(sc, idx, t, D) {
+  const k = sc.cam || 'auto', still = k === 'still';
+  const nShots = still ? 1 : Math.max(1, Math.round(D / SHOT_LEN));
+  const shotLen = D / nShots, shotIdx = Math.min(nShots - 1, Math.floor(t / shotLen)), lt = t - shotIdx * shotLen;
+  const wpA = camWaypoint(idx, shotIdx, k), wpB = camWaypoint(idx, shotIdx + 1, k);
+  const e = ease(clamp(lt / shotLen));
+  let x = lerp(wpA.x, wpB.x, e), y = lerp(wpA.y, wpB.y, e), z = lerp(wpA.z, wpB.z, e);
+  if (sc.shake) { const a = clamp(1 - t / sc.shake) * 0.3; x += a * sin(t * 61); y += a * cos(t * 53) * 0.3; }
+  const focusX = sc.focus != null ? (sc.focus / 1280 - 0.5) * 11 : 0;
+  return { pos: [focusX + x, y, z], look: [focusX, 1.5, 0] };
+}
+
+// ================================================================== CAPTIONS / VIGNETTE / GRAIN (2D overlay, same as the old engine)
+function wrap(txt, maxw) { const words = txt.split(' '), lines = []; let cur = ''; for (const w of words) { const test = cur ? cur + ' ' + w : w; if (c.measureText(test).width > maxw && cur) { lines.push(cur); cur = w; } else cur = test; } if (cur) lines.push(cur); return lines; }
+function chunksOf(sc) { const words = sc.text.split(' '), groups = []; for (let k = 0; k < words.length; k += 4) groups.push(words.slice(k, k + 4).join(' ')); const wts = groups.map(g => g.length), tw = wts.reduce((a, b) => a + b, 0); let t0 = sc.start + sc.lead; const out = []; groups.forEach((g, i) => { const dd = sc.voice * wts[i] / tw; out.push({ a: t0, b: t0 + dd + (i === groups.length - 1 ? .25 : 0), text: g }); t0 += dd; }); return out; }
+EP.scenes.forEach(sc => sc.chunks = chunksOf(sc));
+function drawCaption(t, idx) {
+  const sc = EP.scenes[idx], ch = sc.chunks.find(k => t >= k.a && t < k.b); if (!ch) return;
+  c.save(); c.font = `bold 66px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const lines = wrap(ch.text, 1560), lh = 86, hgt = lines.length * lh + 30, y0 = 1040 - hgt;
+  const g = c.createLinearGradient(0, y0 - 40, 0, 1080); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.4, 'rgba(10,5,20,.62)'); g.addColorStop(1, 'rgba(10,5,20,.78)'); c.fillStyle = g; c.fillRect(0, y0 - 40, 1920, 1080 - y0 + 40);
+  lines.forEach((ln, i) => { const y = y0 + 15 + lh * (i + .5); c.lineJoin = 'round'; c.lineWidth = 12; c.strokeStyle = 'rgba(15,8,20,.95)'; c.strokeText(ln, 960, y); c.fillStyle = '#fff9e6'; c.fillText(ln, 960, y); });
+  c.restore();
+}
+function vignette() { const g = c.createRadialGradient(960, 540, 420, 960, 540, 1150); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,5,15,.3)'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080); }
+
+// ================================================================== THUMBNAIL
+function drawThumb(T) {
+  const g = sceneRoot(T, -1); positionCast(T);
+  (T._rigs || []).forEach((rig, i) => poseRig(rig, T._cast[i], T.t || 3, 12, T._env));
+  const cam = camFor({ cam: 'close', focus: 640 }, -1, 2, 12);
+  camera.position.set(...cam.pos); camera.lookAt(...cam.look);
+  three.render();
+  vignette();
+  const lines = (T.hook || '').split('\n'); c.save(); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  lines.forEach((ln, i) => { c.font = `bold 150px ${FONT}`; const y = 150 + i * 175; c.lineWidth = 34; c.strokeStyle = 'rgba(20,8,12,.98)'; c.strokeText(ln, 60, y); c.fillStyle = i ? '#fff2c0' : '#ffe14a'; c.fillText(ln, 60, y); });
+  if (T.sub) { c.font = `bold 78px ${FONT}`; const w = c.measureText(T.sub).width + 110; c.fillStyle = '#d6322b'; c.beginPath(); c.moveTo(0, 905); c.lineTo(w + 40, 905); c.lineTo(w, 995); c.lineTo(0, 995); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(T.sub, 50, 952); }
+  if (T.badge) { c.save(); c.translate(1700, 125); c.rotate(.18); c.fillStyle = '#ffe14a'; c.strokeStyle = '#d6322b'; c.lineWidth = 10; c.beginPath(); c.roundRect(-160, -62, 320, 124, 30); c.fill(); c.stroke(); c.fillStyle = '#c0281f'; c.textAlign = 'center'; c.font = `bold 80px ${FONT}`; c.fillText(T.badge, 0, 4); c.restore(); }
+  c.restore();
+}
+
+// ================================================================== MAIN LOOP
+const XF = .5;
+function sceneAt(tt) { let idx = 0; for (let i = 0; i < EP.scenes.length; i++) if (tt >= EP.scenes[i].start) idx = i; return idx; }
+let lastIdx = -1;
+stage.start((t) => {
+  if (THUMB) { drawThumb(EP.thumb); return; }
+  const tt = Math.min(t, EP.total - .001), idx = sceneAt(tt);
+  const sc = EP.scenes[idx], lt = tt - sc.start;
+  const crossfading = idx > 0 && lt < XF && !sc.hardcut;
+  const prevIdx = crossfading ? idx - 1 : -1;
+
+  // build/position every scene root we might need this frame, hide the rest
+  for (let i = Math.max(0, idx - 1); i <= idx; i++) { const s = EP.scenes[i]; sceneRoot(s, i); positionCast(s); }
+  EP.scenes.forEach((s, i) => { if (s._root) s._root.visible = (i === idx || i === prevIdx); });
+
+  if (crossfading) {
+    const pv = EP.scenes[prevIdx];
+    pv._rigs.forEach((rig, i) => poseRig(rig, pv._cast[i], pv.len, pv.len, pv._env));
+    setOpacity(pv._root, 1 - ease(lt / XF));
+    sc._rigs.forEach((rig, i) => poseRig(rig, sc._cast[i], lt, sc.len, sc._env));
+    setOpacity(sc._root, ease(lt / XF));
+  } else {
+    sc._rigs.forEach((rig, i) => poseRig(rig, sc._cast[i], lt, sc.len, sc._env));
+    setOpacity(sc._root, 1);
+  }
+  const cam = camFor(sc, idx, lt, sc.len);
+  camera.position.set(...cam.pos); camera.lookAt(...cam.look);
+  three.render();
+
+  c.clearRect(0, 0, 1920, 1080);
+  vignette(); drawCaption(tt, idx);
+  if (idx === EP.scenes.length - 1 && tt > EP.total - 1.2) { c.fillStyle = `rgba(0,0,0,${clamp((tt - (EP.total - 1.2)) / 1)})`; c.fillRect(0, 0, 1920, 1080); }
+  if (tt < .6) { c.fillStyle = `rgba(0,0,0,${1 - tt / .6})`; c.fillRect(0, 0, 1920, 1080); }
+  lastIdx = idx;
+});
+</script>
+</body>
+</html>

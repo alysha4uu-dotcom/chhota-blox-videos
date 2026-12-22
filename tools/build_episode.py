@@ -99,7 +99,7 @@ def build(spec, mode="full"):
         d.update({"start": starts[i], "len": lens[i], "lead": LEAD, "voice": durs[i],
                   "env": envelope(vpath(sc)) if any(m.get("say") for m in sc.get("cast", [])) else None})
         ep["scenes"].append(d)
-    tpl = open(f"{ENGINE}/player/toon-player.html", encoding="utf-8").read()
+    tpl = open(os.environ.get("PLAYER_HTML", f"{ENGINE}/player/toon3d-player.html"), encoding="utf-8").read()
     page = f"{WORK}/{sid}.html"; open(page, "w", encoding="utf-8").write(tpl.replace("/*EPISODE_JSON*/null", json.dumps(ep, ensure_ascii=False)))
     shot = lambda prefix, spec_: run(["node", f"{ENGINE}/player/shot.mjs", page, prefix, spec_])
 
