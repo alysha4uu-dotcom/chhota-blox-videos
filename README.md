@@ -53,3 +53,12 @@ YouTube.
 Daily upload to YouTube (channel: Untold Saga, Windsor account 239948) via the Windsor MCP
 tools (`youtube_upload_video`), 1 upload/day, kept under both Windsor's 100MB cap and this
 repo's 90MB internal cap. `uploaded.json` tracks what's already gone out, to avoid duplicates.
+
+## Shorts (per-episode teaser, for extra monetization + funnel to the full episode)
+`tools/make_short_clip.py <episode.mp4> <out.mp4>` builds a ~35-45s vertical (1080x1920)
+Shorts teaser from the episode's opening hook + closing cliffhanger/CTA (reframed with a
+blurred background, since every `.shots` episode always opens on the hook and ends on the
+cliffhanger+subscribe CTA by construction). Burns in a "full episode - link in description"
+CTA over the last 3 seconds. Uploaded the same way as the main episode (`youtube_upload_video`,
+vertical + under a minute auto-classifies as a Short), title ending in "#Shorts", description's
+first line pointing at the full episode's URL.
