@@ -1,0 +1,137 @@
+#id ramayan_ep01_test
+#title रामायण भाग 1: अयोध्या में गूँजी किलकारी
+#voice hi-IN-Grant
+#bgm bento_warm
+#thumb {"image": "ancient Indian royal palace at dawn, golden spires, a king standing alone on a balcony looking melancholy, epic mythological atmosphere", "hook": "महल में पहली\nकिलकारी!", "sub": "रामायण भाग 1", "badge": "नई कहानी"}
+
+[shot]
+image: grand ancient Indian palace interior at dawn, an old worried king sitting alone on an ornate throne, empty grand hall, somber golden light, epic Hindu mythology illustration
+pan: in
+चालीस साल! चालीस साल तक अयोध्या के विशाल महल में किसी बच्चे की हँसी नहीं गूँजी थी।
+फिर एक दिन, ऐसा क्या हुआ जिसने पूरे राज्य को नचा दिया?
+
+[shot]
+image: majestic ancient Indian city of golden temples and palaces at sunrise, grand domed towers, orange flags, Himalayan mountains in the far distance, epic establishing shot
+pan: out
+नमस्ते दोस्तों! आज से शुरू होती है एक बहुत पुरानी, बहुत खास कहानी। रामायण की कहानी!
+बहुत-बहुत साल पहले की बात है। सरयू नदी के किनारे एक सुंदर नगर बसा था, जिसका नाम था अयोध्या।
+
+[shot]
+image: busy colorful ancient Indian marketplace street, happy villagers, merchants, children playing, vibrant fabrics and spices, festive warm daylight
+pan: right
+अयोध्या के बाज़ार रंग-बिरंगे थे। सब लोग हँसते-मुस्कुराते थे, कोई भूखा नहीं था, कोई उदास नहीं था।
+राजा दशरथ के राज में न चोरी होती थी, न झगड़ा। किसान गाते हुए खेत जोतते थे और हर घर में एक छोटा सा बाग़ था।
+
+[shot]
+image: powerful ancient Indian king in golden armor standing proudly at a grand palace gate, warriors beside him, heroic pose, epic lighting
+pan: in
+इस नगर के राजा थे दशरथ। वे इतने बहादुर थे कि देवता भी युद्ध में उनकी मदद माँगते थे।
+
+[shot]
+image: royal throne room, a king seated with three elegant queens in colorful royal silk sarees standing beside him, ornate pillars, warm court lighting
+pan: static
+राजा की तीन रानियाँ थीं, कौशल्या, सुमित्रा और कैकेयी। तीनों राजा से बहुत प्यार करती थीं।
+राजा के पास सब कुछ था, हाथी, घोड़े, सोना, चाँदी। लेकिन फिर भी राजा हर रात अकेले बैठकर आह भरते थे।
+
+[shot]
+image: royal bedroom at night, a sad king sitting on the edge of an ornate bed, a worried queen standing beside him, soft candlelight, intimate somber mood
+pan: in
+रानी कौशल्या ने पूछा, महाराज, आप इतने उदास क्यों रहते हैं?
+राजा बोले, रानी, मेरा आँगन सूना है। कोई छोटा सा बच्चा दौड़कर मेरी गोद में आए, ऐसा कब होगा?
+
+[shot]
+image: Indian palace garden at dusk, two Indian queens in silk sarees and traditional jewelry sitting together on a stone bench looking wistful, blooming flowers, soft orange twilight
+pan: left
+तीनों रानियाँ बगीचे में बैठकर यही सोचती थीं। कब हमारे महल में कोई नन्हे पैरों की आहट सुनाई देगी?
+रात को कौशल्या दीया जलाकर भगवान से कहतीं, हे प्रभु, मुझे बस एक बच्चा दे दो। मैं उसे दुनिया का सबसे ज़्यादा प्यार दूँगी।
+
+[shot]
+image: royal court, a worried king consulting with an old wise bearded sage and a minister, serious discussion, grand pillared hall
+pan: in
+अगले दिन राजा ने अपने गुरु वसिष्ठ जी और मंत्री सुमंत्र को बुलाया। उन्होंने अपनी पूरी चिंता बता दी।
+गुरु जी मुस्कुराए। बोले, राजन, घबराइए मत। एक पवित्र यज्ञ करने से आपकी इच्छा ज़रूर पूरी होगी।
+
+[shot]
+image: peaceful forest hermitage, a serene young sage sitting outside a simple hut surrounded by lush greenery, gentle rain falling, tranquil mystical atmosphere
+pan: out
+मंत्री सुमंत्र ने कहा, महाराज, मैंने सुना है कि एक बहुत ही तेजस्वी ऋषि हैं, ऋष्यशृंग। वे यह यज्ञ करा सकते हैं।
+ऋष्यशृंग जंगल में रहते थे। वे इतने सीधे और पवित्र थे कि जहाँ जाते, वहाँ अपने आप बारिश हो जाती थी।
+
+[shot]
+image: grand fire sacrifice ceremony at dusk by a riverbank, large ceremonial canopy, flowers and sacred wood, priests and a king, dramatic warm firelight
+pan: in
+यज्ञ की तैयारी में पूरे एक महीने लगे। सरयू के किनारे एक बड़ा मंडप बना, जहाँ घी, फूल और पवित्र लकड़ियाँ रखी गईं।
+गुरु वसिष्ठ ने राजा को समझाया, राजन, यज्ञ में मन साफ़ रखना। जो सच्चे मन से माँगता है, भगवान उसकी ज़रूर सुनते हैं।
+
+[shot]
+image: celestial heavenly realm above the clouds, divine beings and gods gathered looking worried, golden ethereal light, epic mythological scene
+pan: in
+लेकिन इसी समय आसमान में, देवताओं के लोक में एक बहुत बड़ी चिंता चल रही थी।
+इंद्र बोले, पिता ब्रह्मा जी, दक्षिण में लंका का राजा रावण सबको बहुत तंग कर रहा है। वह किसी की बात नहीं सुनता।
+
+[shot]
+image: menacing ten-headed demon king Ravana on a dark throne in a grand black and gold palace hall, smirking, ominous dramatic lighting
+pan: in
+रावण के दस सिर थे और बीस भुजाएँ थीं। उसने कठोर तपस्या करके ब्रह्मा जी से एक वरदान पाया था।
+वरदान यह था कि कोई देवता, कोई राक्षस, कोई गंधर्व उसे हरा नहीं सकेगा। रावण को लगा कि अब वह अमर हो गया है।
+
+[shot]
+image: celestial gods flying together above the clouds toward a radiant divine ocean of milk, serene cosmic atmosphere, rays of golden light
+pan: right
+ब्रह्मा जी बोले, घबराओ मत। चलो, हम सब भगवान विष्णु के पास चलें। वही कोई रास्ता निकालेंगे।
+सब देवता बादलों के ऊपर, क्षीर सागर की ओर चल पड़े, जहाँ चारों ओर शांति ही शांति थी।
+
+[shot]
+image: radiant divine figure of Lord Vishnu reclining serenely on a cosmic ocean, surrounded by glowing light, gods bowing before him with folded hands
+pan: in
+देवताओं ने हाथ जोड़कर कहा, प्रभु, रावण से हमें बचाइए। केवल आप ही यह कर सकते हैं।
+विष्णु जी मुस्कुराए। बोले, डरो मत। रावण ने मनुष्य को छोटा समझा है। मैं स्वयं मनुष्य बनकर जन्म लूँगा।
+मैं अयोध्या के राजा दशरथ के घर जन्म लूँगा, और रावण का घमंड तोड़ दूँगा। यह मेरा वचन है।
+
+[shot]
+image: joyful celestial gods celebrating, flower petals raining down from the sky, radiant light, triumphant divine atmosphere
+pan: out
+सारे देवता खुश हो गए। आसमान से फूलों की बारिश होने लगी। अब सबको बस उस शुभ दिन का इंतज़ार था।
+
+[shot]
+image: dramatic sacred fire ceremony at night, a radiant golden divine figure emerging from the flames holding a golden bowl, awestruck king kneeling before it
+pan: in
+तभी यज्ञ की आग से एक तेज़ रोशनी निकली! पूरा आँगन सुनहरी चमक से भर गया।
+आग में से एक चमकता हुआ दिव्य पुरुष प्रकट हुआ। उसके हाथों में सोने का एक बड़ा कटोरा था।
+उसने कहा, राजन, यह है पायस। इसे अपनी रानियों में बाँट दीजिए। आपके चार वीर पुत्र होंगे।
+
+[shot]
+image: joyful king with tears of happiness running through palace corridors holding a golden bowl, warm celebratory lighting
+pan: right
+राजा की आँखों से खुशी के आँसू बह निकले। उन्होंने काँपते हाथों से सोने का कटोरा ले लिया।
+राजा दौड़ते हुए महल में गए और तीनों रानियों के साथ वह दिव्य प्रसाद बाँट दिया।
+
+[shot]
+image: three serene queens in royal bedroom chambers, peacefully glowing, months passing montage feeling, soft dreamy light, blooming garden visible through window
+pan: out
+महीने बीतते गए। फिर एक सुबह, चैत्र मास की नवमी तिथि को, ऐसा सुंदर समय आया जिसे सब आज तक याद करते हैं।
+
+[shot]
+image: joyful queen in royal bedroom holding a smiling newborn baby prince, soft golden sunrise light streaming in, sacred and tender atmosphere
+pan: in
+रानी कौशल्या की गोद में एक नन्हा, मुस्कुराता हुआ बालक आया। उसका नाम बाद में रखा गया, राम।
+रानी कैकेयी के घर एक और प्यारा बेटा हुआ, भरत। और रानी सुमित्रा के घर दो बेटे आए, लक्ष्मण और शत्रुघ्न।
+
+[shot]
+image: entire ancient Indian city celebrating at night, thousands of oil lamps lit on every rooftop and street, fireworks, joyful crowds dancing, festive golden glow
+pan: out
+पूरी अयोध्या में नगाड़े बज उठे। लोग नाचने लगे, सबने अपने दरवाज़ों पर घी के दीपक जलाए।
+सारी रात अयोध्या दीयों की रोशनी में जगमगाती रही। जैसे आसमान के तारे ज़मीन पर उतर आए हों।
+
+[shot]
+image: wise old bearded sage blessing four small princes in a royal hall, gentle warm lighting, serene ceremonial atmosphere
+pan: in
+कुछ दिन बाद गुरु वसिष्ठ ने चारों बच्चों के नाम रखे। राम, भरत, लक्ष्मण और शत्रुघ्न।
+
+[shot]
+image: epic cinematic shot of an ancient Indian palace at dusk, mysterious silhouette of a powerful sage approaching the gates, dramatic storm clouds gathering, foreboding atmosphere
+pan: in
+समय पंख लगाकर उड़ गया। वही नन्हे बच्चे अब सोलह साल के सुंदर, बलवान राजकुमार बन गए।
+पर जब सबसे ज़्यादा खुशी हो, तब ज़िंदगी कभी-कभी एक नया इम्तिहान लेकर आती है। राजा दशरथ को इसका ज़रा भी अंदाज़ा नहीं था।
+यह जानने के लिए अगली कड़ी में हमारे साथ ज़रूर रहिएगा। रामायण भाग दो।
+अगर कहानी अच्छी लगी तो वीडियो को लाइक कीजिए, चैनल को सब्सक्राइब कीजिए और घंटी का बटन दबाना मत भूलिए।

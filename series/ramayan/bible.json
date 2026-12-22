@@ -16,9 +16,9 @@
   "Tell it as a traditional story, in your own simple Hindi wording. Never copy a published retelling.",
   "Respectful and child-safe: gods and sages have calm, kind, stylized faces (never mocked, never comic-ugly). No graphic violence: battles are shown with light, wind, shadow, flashes, falling banners, scared or surprised faces. Villains look fierce but cartoonish.",
   "Each episode ends on its cliffhanger line, then a short 'अगली कड़ी में' teaser, then a short like and subscribe line.",
-  "EVERY episode must run at least 15:10 (910 s): about 10,000 to 10,500 Hindi characters of narration in 100 to 110 scenes at speed 165. tools/build_episode.py refuses to render a shorter one and prints how many more characters to add.",
-  "Vary location, cast, mood, act and camera so no two scenes in a row look alike. At least a third of the scenes should have a speaking character (leading '!').",
-  "Title format: रामायण भाग N: <title_hi> | छोटा ब्लॉक्स गेमर. Thumbnail: bright, one surprising moment with the characters on the right, two-line hook (max 14 characters per line), the top 300 px kept for the hook text."
+  "EVERY episode must run 12-15 minutes (720-900 s): roughly 28-34 unique [shot]s (no repeated images), about 6,000-7,500 Hindi characters of narration at the hi-IN-Grant voice. tools/build_shots_episode.py (.shots format, not the old build_episode.py) refuses to render a shorter one and prints how many more characters to add.",
+  "Vary each shot's image prompt (no two shots share an image) and pan style so no two scenes in a row look alike. Weave in at least 2 genuinely surprising/little-known facts per episode (etymology, trivia, real festival/ritual connections) for retention and watchability, on top of the plot. Keep narration general-audience, not kid-specific phrasing like 'बच्चों'.",
+  "Title format: रामायण भाग N: <title_hi> | अनटोल्ड सागा (Untold Saga). Thumbnail: bright, one surprising moment, two-line hook (max 14 characters per line), the top 300 px kept for the hook text."
  ],
  "episodes": [
   {
