@@ -4,21 +4,32 @@
   python3 tools/build_shots_episode.py series/ramayan/ep01.shots --check    # voice + duration check only
   python3 tools/build_shots_episode.py series/ramayan/ep01.shots --thumb    # redo only the thumbnail
 
-Pipeline: each shot = one AI-illustrated image (gen.pollinations.ai, Flux.1-schnell) held under a
-Ken Burns pan/zoom for as long as its narration lines take to speak (native Hindi voice via Kokoro,
-local/offline, free -- see tools/tts_hi.py). Captions are burned in per ~4-word chunk, same pacing
-style as the old canvas engine. No character rigging, no headless Chrome -- just ffmpeg.
+Pipeline: each shot = one AI-illustrated image (gen.pollinations.ai, Flux, keyed -- see
+tools/image_pollinations.py) held under a Ken Burns pan/zoom for as long as its narration lines
+take to speak (native Hindi voice via Kokoro, local/offline, free -- see tools/tts_hi.py). No
+burned-in captions/subtitles (owner's explicit instruction, Dec 23 -- the Hindi narration is
+audio-only, nothing is drawn over the picture). No character rigging, no headless Chrome -- just
+ffmpeg.
 
 Voice: Kokoro (tools/tts_hi.py), free and runs locally, no API key or account balance needed.
 Switched from Pollinations' hosted TTS (tools/tts_pollinations.py, still here and still used by
-nothing) after that started failing on "402 Payment Required" (account balance exhausted) --
-see the owner's explicit instruction to stop depending on it. Kokoro's hm_psi voice was the
-project's original Hindi voice before an earlier switch to Pollinations for quality; the owner
-re-approved hm_psi on Dec 23 after comparing fresh samples, so this is back to the original voice,
-not a new unreviewed one.
+nothing) after that started failing on "402 Payment Required" on Dec 23 -- see the owner's
+explicit instruction to stop depending on it. Kokoro's hm_psi voice was the project's original
+Hindi voice before an earlier switch to Pollinations for quality; the owner re-approved hm_psi on
+Dec 23 after comparing fresh samples, so this is a deliberate keep, not just a fallback -- stays
+even though Pollinations TTS turned out to still work (see below).
+
+Images: tools/image_pollinations.py briefly moved off the keyed gen.pollinations.ai gateway on
+Dec 23 (same 402s, same day) to a free anonymous fallback, but that fallback is rate-limited per
+shared network IP and proved too slow/unreliable in this sandbox. The owner then checked the
+Pollinations dashboard directly and found the existing key's budget listed as "Unlimited", not
+exhausted -- re-tested and both the image and TTS keyed endpoints worked cleanly. So the 402s were
+a transient blip, not a dead account, and images are back on the keyed gateway. See the full
+timeline in tools/image_pollinations.py's own docstring before assuming a future 402 means the
+same thing.
 
 Needs: ffmpeg, Pillow, numpy, kokoro-onnx + soundfile + espeakng-loader (pip), network access to
-gen.pollinations.ai for images only (images are unaffected by the TTS account issue).
+gen.pollinations.ai, POLLINATIONS_API_KEY in the environment (see .env).
 """
 import json, os, subprocess, sys, wave, time, hashlib, textwrap
 import numpy as np
@@ -284,13 +295,11 @@ def build(spec, mode="full"):
          "--bgm-gain", "0.22", "--events-json", ej, "--voice", vw, "--out", mix])
 
     # ---- video: one Ken Burns clip per shot, concatenated
+    # No burned-in captions (owner's explicit instruction, Dec 23) -- chunks stays empty so
+    # render_shot overlays nothing; chunks_of()/caption_png() are kept in the file but unused.
     shot_files = []
     for si, shot in enumerate(spec["shots"]):
-        lines_in_shot = [lm for lm in line_meta if lm["shot"] == si]
         chunks = []
-        for lm in lines_in_shot:
-            for ch in chunks_of(lm["text"], lm["dur"]):
-                chunks.append({"a": lm["s_start"] + ch["a"], "b": lm["s_start"] + ch["b"], "text": ch["text"]})
         pan = shot["pan"] or PAN_STYLES[si % len(PAN_STYLES)]
         out_p = f"{WORK}/shot_{si:03d}.mp4"
         if not (os.path.exists(out_p) and os.path.getsize(out_p) > 0):
