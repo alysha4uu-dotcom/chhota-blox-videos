@@ -1,0 +1,117 @@
+#id ramayan_ep02
+#title रामायण भाग 2: ऋषि विश्वामित्र का बुलावा
+#voice hi-IN-Grant
+#bgm bento_warm
+#thumb {"image": "dark ominous ancient Indian forest at dusk, massive shadowy silhouette looming behind twisted trees, two young princes gripping their bows in alarm, dramatic red sky", "hook": "जंगल में\nछाया कौन?", "sub": "रामायण भाग 2", "badge": "अनटोल्ड सागा"}
+
+[shot]
+image: dramatic ancient Indian palace gate at dusk, a powerful radiant-eyed sage in saffron robes standing before frightened guards, a king's pale frightened face visible behind them, stormy dark clouds, epic lighting
+pan: in
+पिछली बार हमने देखा, अयोध्या के द्वार पर एक तेजस्वी ऋषि आए, और उनकी एक माँग सुनते ही राजा दशरथ काँप उठे। आख़िर उन्होंने क्या माँगा, जो इतने वीर राजा को भी डरा गया?
+
+[shot]
+image: grand Indian palace throne hall, a radiant powerful sage standing tall with raised hand, a shocked king half-rising from his ornate throne, worried ministers around
+pan: static
+उस ऋषि का नाम था विश्वामित्र, एक महान तपस्वी, जिनकी तपस्या से कहा जाता था कि स्वयं इंद्र का सिंहासन डगमगाने लगता था।
+विश्वामित्र बोले, राजन, मेरे यज्ञ की रक्षा के लिए मुझे आपका बड़ा पुत्र राम चाहिए। उसे कुछ दिनों के लिए मेरे साथ भेज दीजिए।
+
+[shot]
+image: anguished ancient Indian king clutching his chest on his throne, advisors looking shocked, dramatic candlelit palace hall, somber mood
+pan: in
+यह सुनते ही राजा दशरथ का चेहरा सफ़ेद पड़ गया। वे बोले, मुनिवर, राम अभी सिर्फ़ सोलह साल का बालक है। मैं उसके बिना एक पल भी नहीं जी सकता। बदले में मेरी पूरी सेना ले जाइए।
+
+[shot]
+image: intense Indian sage with fierce glowing eyes giving a stern warning in a grand palace hall, dramatic shadows on tall pillars
+pan: in
+विश्वामित्र का चेहरा सख़्त हो गया। बोले, राजन, आपकी सेना उस ख़तरे के सामने बेकार है जिससे मेरा यज्ञ रोज़ रात जूझता है। और एक रघुकुल के राजा का वचन तोड़ना, क्या यही आपका धर्म है?
+
+[shot]
+image: worried king sitting with head in hands on his throne at night, empty grand hall, flickering oil lamps, deep sorrow
+pan: static
+राजा दशरथ को समझ नहीं आ रहा था क्या करें। एक तरफ़ पुत्र का प्रेम था, दूसरी तरफ़ कुल की मर्यादा का वचन।
+
+[shot]
+image: wise old bearded Indian sage gently advising a distressed king in a calm temple hall, soft morning light through carved windows
+pan: in
+घबराए राजा ने तुरंत अपने कुलगुरु वसिष्ठ को बुलाया। गुरु जी मुस्कुराए और बोले, राजन, डरिए मत। राम कोई साधारण बालक नहीं है। यह विश्वामित्र का बुलावा नहीं, उसकी नियति का पहला क़दम है।
+
+[shot]
+image: an ancient Indian sage meditating alone in a forest clearing, surrounded by a faint divine golden glow, serene yet powerful atmosphere, flashback mood
+pan: out
+और यहाँ एक चौंकाने वाली बात है, विश्वामित्र पहले कोई जन्मजात ऋषि नहीं, बल्कि एक पराक्रमी क्षत्रिय राजा थे, नाम था कौशिक।
+एक दिव्य इच्छापूर्ण गाय को पाने की ज़िद में वे हार गए, और फिर इतनी कठोर तपस्या की कि देवताओं को विवश होकर उन्हें ब्रह्मर्षि की उपाधि देनी पड़ी।
+
+[shot]
+image: emotional farewell scene at ancient Indian palace gates at dawn, a king blessing his two young sons who bow before him, queens watching with tearful eyes
+pan: in
+गुरु वसिष्ठ के समझाने पर आख़िरकार राजा ने भारी मन से अनुमति दे दी। पर जैसे ही राम जाने को तैयार हुए, लक्ष्मण ने भी साथ चलने की ज़िद पकड़ ली।
+दोनों भाई बचपन से कभी एक दिन भी अलग नहीं रहे थे, और आज भी अलग होने को तैयार नहीं थे।
+
+[shot]
+image: an Indian queen tenderly applying a tilak blessing on her teenage son's forehead at a palace gate, soft emotional morning light, other queen watching nearby
+pan: in
+माता कौशल्या ने काँपते हाथों से दोनों बेटों को तिलक लगाया और कहा, जाओ पुत्रों, तुम्हारी रक्षा स्वयं भगवान करेंगे। माता सुमित्रा ने बस इतना कहा, जहाँ राम, वहाँ लक्ष्मण, यही तुम्हारा धर्म है।
+
+[shot]
+image: two young Indian princes with bows on their backs walking beside a radiant sage through a forest path at sunrise, lush greenery, golden morning light filtering through trees
+pan: right
+राम और लक्ष्मण विश्वामित्र के साथ चल पड़े। गाँव वाले रास्ते में खड़े होकर दोनों राजकुमारों को आशीर्वाद देते रहे।
+
+[shot]
+image: a sage and two young princes resting beside a forest river at twilight, campfire glowing, peaceful contemplative mood
+pan: static
+कुछ दूर चलने के बाद, जंगल के बीच एक पवित्र नदी के किनारे ऋषि रुक गए। उन्होंने कहा, पुत्रों, आगे जो मार्ग है, वह साधारण मनुष्य के बस का नहीं। इसलिए पहले तुम्हें कुछ सीखना होगा।
+
+[shot]
+image: sage teaching two young Indian princes mystical glowing mantras beside a river at twilight, soft divine light emanating from his open palms, serene mystical atmosphere
+pan: in
+विश्वामित्र बोले, आज मैं तुम्हें दो दिव्य विद्याएँ दूँगा, बला और अतिबला। इन्हें पाकर तुम्हें कभी भूख, प्यास, या थकान नहीं सताएगी।
+
+[shot]
+image: ancient Indian scroll with glowing Sanskrit-like symbols held by a sage's hands, mystical golden light, close detailed illustration
+pan: in
+और यह भी कहा जाता है, इन दोनों विद्याओं की एक और शक्ति थी, जिसे पाकर व्यक्ति की उम्र और सुंदरता कभी कम नहीं होती थी।
+यही कारण था कि दो सोलह साल के राजकुमार आगे चलकर इतने बड़े ख़तरों का सामना निडर होकर कर सके।
+
+[shot]
+image: two young Indian princes glowing faintly with new mystical power, standing confidently beside a river at dawn, golden aura, determined expressions
+pan: out
+मंत्र सीखते ही राम और लक्ष्मण के भीतर एक नई शक्ति जाग उठी। अब वे बिना थके दिनों तक चल सकते थे, और बिना भोजन के भी।
+
+[shot]
+image: two young Indian princes and a sage crossing a wide sacred river on a simple wooden boat, dramatic misty morning light, distant hills visible
+pan: right
+अगले दिन सुबह वे सरयू को पार कर एक और पवित्र नदी के किनारे पहुँचे। विश्वामित्र ने बताया, अब आगे एक ऐसा जंगल है, जहाँ वर्षों से कोई इंसान क़दम रखने की हिम्मत नहीं करता।
+
+[shot]
+image: once-beautiful Indian forest now dark and withered, twisted dead trees, unnatural eerie silence, thick mist curling through dry undergrowth
+pan: in
+यह जंगल कभी एक सुंदर, खुशहाल इलाक़ा हुआ करता था, जहाँ गाँव बसे थे और फूल खिलते थे। पर अब यहाँ सिर्फ़ सन्नाटा और डर का राज था।
+
+[shot]
+image: young Indian prince asking a question to a wise sage while walking cautiously through a quiet darkening forest path
+pan: static
+लक्ष्मण ने पूछा, मुनिवर, इस जंगल में ऐसा क्या हुआ जो यहाँ अब कोई नहीं आता?
+विश्वामित्र की आँखों में चिंता की परछाई आ गई। बोले, यहाँ एक भयंकर राक्षसी का राज है, जिसका नाम सुनते ही बड़े-बड़े योद्धा काँप जाते हैं।
+
+[shot]
+image: dramatic dark Indian forest clearing with cursed-looking trees, ominous deep red sunset light, foreboding atmosphere, storytelling mood
+pan: in
+कहा जाता है, यह राक्षसी पहले एक सुंदर यक्षिणी थी। पर एक ऋषि के श्राप ने उसे इतना क्रूर बना दिया कि वह अकेले हज़ार हाथियों जितना बल रखती थी, और राहगीरों को निगल जाती थी।
+
+[shot]
+image: two young Indian princes walking cautiously through dense dark forest at dusk, hands resting near their bows, alert tense expressions
+pan: left
+राम और लक्ष्मण का हाथ धीरे से अपने धनुष पर कस गया। विश्वामित्र ने धीमी आवाज़ में कहा, सावधान रहना, पुत्रों। इस जंगल में रात होते ही कुछ भी हो सकता है।
+
+[shot]
+image: eerie silent Indian forest at dusk, all birds frozen mid-flight in the darkening sky, unnatural stillness, dramatic storm clouds gathering above twisted trees
+pan: out
+तभी अचानक जंगल के सारे पक्षी एक साथ चुप हो गए। हवा भी जैसे थम गई। धरती हल्के से काँपने लगी, मानो कुछ बहुत बड़ा, बहुत पास आ रहा हो।
+
+[shot]
+image: massive dark menacing shadow of a giant demoness looming behind twisted ancient trees at dusk, glowing red eyes glaring through the darkness, dramatic silhouette, epic cinematic cliffhanger lighting
+pan: in
+पेड़ों के पीछे से एक विशाल, डरावनी परछाईं धीरे-धीरे पास आने लगी। राम और लक्ष्मण ने एक-दूसरे की ओर देखा, आख़िर जंगल की यह दुश्मन कौन निकलेगी?
+यह जानने के लिए अगली कड़ी में हमारे साथ ज़रूर रहिएगा। रामायण भाग तीन, सिर्फ़ अनटोल्ड सागा पर।
+अगर कहानी पसंद आई तो वीडियो को लाइक कीजिए, अनटोल्ड सागा चैनल को सब्सक्राइब कीजिए, और घंटी का बटन दबाना मत भूलिए।
