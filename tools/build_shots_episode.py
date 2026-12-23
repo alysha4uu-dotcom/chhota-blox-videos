@@ -5,12 +5,20 @@
   python3 tools/build_shots_episode.py series/ramayan/ep01.shots --thumb    # redo only the thumbnail
 
 Pipeline: each shot = one AI-illustrated image (gen.pollinations.ai, Flux.1-schnell) held under a
-Ken Burns pan/zoom for as long as its narration lines take to speak (native Hindi voice, Microsoft
-MAI-Voice-2.1 via Pollinations). Captions are burned in per ~4-word chunk, same pacing style as the
-old canvas engine. No character rigging, no headless Chrome — just ffmpeg.
+Ken Burns pan/zoom for as long as its narration lines take to speak (native Hindi voice via Kokoro,
+local/offline, free -- see tools/tts_hi.py). Captions are burned in per ~4-word chunk, same pacing
+style as the old canvas engine. No character rigging, no headless Chrome -- just ffmpeg.
 
-Needs: POLLINATIONS_API_KEY in the environment (see .env), ffmpeg, Pillow, numpy, network access to
-gen.pollinations.ai.
+Voice: Kokoro (tools/tts_hi.py), free and runs locally, no API key or account balance needed.
+Switched from Pollinations' hosted TTS (tools/tts_pollinations.py, still here and still used by
+nothing) after that started failing on "402 Payment Required" (account balance exhausted) --
+see the owner's explicit instruction to stop depending on it. Kokoro's hm_psi voice was the
+project's original Hindi voice before an earlier switch to Pollinations for quality; the owner
+re-approved hm_psi on Dec 23 after comparing fresh samples, so this is back to the original voice,
+not a new unreviewed one.
+
+Needs: ffmpeg, Pillow, numpy, kokoro-onnx + soundfile + espeakng-loader (pip), network access to
+gen.pollinations.ai for images only (images are unaffected by the TTS account issue).
 """
 import json, os, subprocess, sys, wave, time, hashlib, textwrap
 import numpy as np
@@ -20,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 ENGINE = os.path.join(REPO, "engine")
 sys.path.insert(0, HERE)
-import tts_pollinations as tts  # noqa: E402
+import tts_hi as tts  # noqa: E402  (Kokoro, free/local -- see module docstring for why)
 import image_pollinations as imggen  # noqa: E402
 from shots_dsl import parse_shots  # noqa: E402
 
