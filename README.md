@@ -54,6 +54,29 @@ Daily upload to YouTube (channel: Untold Saga, Windsor account 239948) via the W
 tools (`youtube_upload_video`), 1 upload/day, kept under both Windsor's 100MB cap and this
 repo's 90MB internal cap. `uploaded.json` tracks what's already gone out, to avoid duplicates.
 
+## Title/hook scoring (tools/yt_skills/)
+From Jakeschincariol/youtube-agent-skill (MIT), used as plain local tools (no network calls,
+no API key) rather than installed as Claude Code skills, since the daily upload runs as a
+scheduled task rather than an interactive session:
+- `tools/yt_skills/title.py --title "..." --thumb "..."` (or a file, one title per line) lints
+  a title+thumbnail pairing: 60-char desktop truncation, 40-char mobile cut, thumbnail must not
+  repeat the title's words, max 3 words on a thumbnail, vague-word detection, rewards a concrete
+  number/name/date.
+- `tools/yt_skills/hookscore.py` (+ `hooks.json`, 21 hook formulas) scores a title's *hook
+  clause* (the part before " | Ep N | Untold Saga" — score that alone, the suffix dilutes the
+  signal) on specificity/address/stakes/curiosity/brevity, 0-100, weighted 60% mean / 40%
+  weakest property. `python3 hookscore.py --hook "..."` for one, or a file (one per line) to
+  rank several candidates. Treat a low score as a reason to look again, not a high score as a
+  promise — it's a heuristic, not ground truth.
+- Used in the daily episode-writing step (see the scheduled task's prompt): write ~6-8 title
+  candidates, score every hook clause with `hookscore.py` and every full pairing with
+  `title.py`, and pick from the top-scoring ones rather than the first one that sounds fine.
+- `tools/yt_skills/retention.py` reads a YouTube Studio audience-retention CSV export
+  (Studio → a video → Analytics → Engagement → the retention chart → download) and names the
+  hook-leak/cliff/slide and, with `--transcript`, what was being said at a cliff. Not wired into
+  daily automation (no automated way to pull that CSV yet) — run it by hand once a few episodes
+  have real retention data, to see what's actually losing viewers.
+
 ## Shorts (per-episode teaser, for extra monetization + funnel to the full episode)
 `tools/make_short_clip.py <episode.mp4> <out.mp4>` builds a ~35-45s vertical (1080x1920)
 Shorts teaser from the episode's opening hook + closing cliffhanger/CTA (reframed with a

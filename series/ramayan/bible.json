@@ -2,13 +2,13 @@
  "series_id": "ramayan",
  "title_hi": "रामायण की कहानी",
  "title_en": "Ramayan, the story in 30 parts",
- "style": "expressive cartoon cast with faces (explainer-video engine, OverSimplified-style chibi characters, 720p 16:9, 24 fps)",
- "voice": "Kokoro hm_psi, Hindi, speed 165",
- "episode_minutes": 15,
+ "style": "AI-illustrated semi-realistic painterly stills (Pollinations/Flux) under Ken Burns pan/zoom, 1280x720, 24 fps -- see repo README and tools/build_shots_episode.py",
+ "voice": "Pollinations microsoft/mai-voice-2.1, voice hi-IN-Grant, Hindi",
+ "episode_minutes": "12-15",
  "next_series": {
   "title_hi": "श्रीकृष्ण की लीला",
   "title_en": "Krishna Leela in 30 parts",
-  "style": "to be chosen from the engine's style catalog, different from the cartoon look of series 1"
+  "style": "same AI-illustrated-stills + Ken Burns pipeline and hi-IN-Grant voice as series 1, for consistency -- its own bible.json (30-episode plan, same schema as this file) should be written before episode 1 of it is built"
  },
  "rules": [
   "Every episode is one part of ONE continuing story. Open with a 10 to 15 second 'पिछली बार' recap, except episode 1.",
