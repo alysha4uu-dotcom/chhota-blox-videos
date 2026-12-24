@@ -1,8 +1,8 @@
 # Untold Saga
 
 Hindi mythology storytelling videos (16:9, ~12-15 min), made automatically: AI-illustrated
-scenes with Ken Burns pan/zoom, native Hindi narration, burned-in captions, uploaded daily to
-YouTube.
+scenes with Ken Burns pan/zoom, native Hindi narration (audio-only, no on-screen captions —
+owner's explicit instruction, Dec 23), uploaded daily to YouTube.
 
 ## Current pipeline (image + Ken Burns)
 - `series/<series>/<ep>.shots` — episode script: one `[shot]` block per scene, each with an
@@ -14,17 +14,29 @@ YouTube.
   mythology art style so prompts don't drift into generic Western fantasy — keep per-shot
   prompts explicit about Indian setting/attire too (saree, dhoti, Indian temple architecture, etc.)
   as a second safeguard.
-- `tools/tts_pollinations.py` generates native Hindi narration via Pollinations
-  (`microsoft/mai-voice-2.1`, voice `hi-IN-Grant`, the owner's pick after comparing
-  Arjun/Dhruv/Grant).
+- `tools/tts_hi.py` generates native Hindi narration via Kokoro (neural, `hm_psi` voice,
+  fully local/offline and free — no API key or account balance to run out). Switched to this
+  from the Pollinations-hosted `hi-IN-Grant` voice on Dec 23 after that endpoint started
+  returning `402 Payment Required`; the owner compared fresh `hm_psi` samples and approved the
+  switch, so it stays even once Pollinations balance issues are resolved. Text is sanitized
+  (punctuation stripped) before synthesis, so "," "." "!" "?" "।" etc. are never voiced —
+  whether they come out as silence or get literally spoken has flipped across `kokoro-onnx`
+  releases (unpinned), so this is handled in our own code rather than left to upstream.
 - `tools/build_shots_episode.py series/<series>/<ep>.shots` builds the full episode: per-shot
-  Ken Burns zoompan video, burned-in Devanagari captions (FreeSansBold), voice+bgm mastering
-  (reuses `engine/core/audio/mix_master.py`), thumbnail, and a final bitrate-capped mux under
-  `MAX_MB` (default 90MB, Windsor's cap is 100MB). Flags: `--check` (voice timing only, no
-  render), `--thumb` (thumbnail only). Env vars: `STORY_WORK`, `STORY_OUT`, `MIN_SECONDS`
-  (default 720s — target episodes are 12-15 min / 720-900s), `MAX_MB`.
-- Needs `POLLINATIONS_API_KEY` in the repo's `.env` (gitignored — never commit it) and network
-  access to `gen.pollinations.ai` (must be on the session's allowed-websites list).
+  Ken Burns zoompan video, voice+bgm mastering (reuses `engine/core/audio/mix_master.py`),
+  thumbnail, and a final bitrate-capped mux under `MAX_MB` (default 90MB, Windsor's cap is
+  100MB). No burned-in captions — audio-only Hindi narration (owner's explicit instruction,
+  Dec 23; the caption-chunking/overlay code is unused by design, do not re-enable it). Flags:
+  `--check` (voice timing only, no render), `--thumb` (thumbnail only). Env vars: `STORY_WORK`,
+  `STORY_OUT`, `MIN_SECONDS` (default 720s — target episodes are 12-15 min / 720-900s), `MAX_MB`.
+- `tools/image_pollinations.py` tries the keyed `gen.pollinations.ai/image` gateway first (fast,
+  high quality) and falls back to the free, anonymous `image.pollinations.ai` endpoint only on a
+  confirmed `INSUFFICIENT_BALANCE` 402 (not on every transient error — that fallback is slow and
+  rate-limited per shared network IP). Needs `POLLINATIONS_API_KEY` in the repo's `.env`
+  (gitignored — never commit it) and network access to `gen.pollinations.ai`/`image.pollinations.ai`
+  (must be on the session's allowed-websites list). On a fresh `INSUFFICIENT_BALANCE` 402, check
+  https://enter.pollinations.ai/quests for a newly-claimable quest before concluding the free
+  fallback is the only option — quest credit has repeatedly been the fastest fix.
 - Writing a new episode: aim for ~28-34 unique shots (no repeated images), vary pan styles,
   and weave in a couple of genuinely surprising/little-known facts per episode (etymology,
   trivia, real festival/ritual connections) — this is what keeps retention and makes an episode
@@ -37,8 +49,11 @@ YouTube.
   animation pipeline. Replaced because AI-illustrated stills + Ken Burns looked better and
   rendered far faster. `engine/player/toon3d-player.html` was a 3D experiment, explicitly
   rejected by the owner ("this is so bad, the earlier one was better") — never use it.
-- `tools/tts_hi.py` (Kokoro `hm_psi` voice): replaced by `tools/tts_pollinations.py`
-  (`hi-IN-Grant`) because the owner felt Kokoro's Hindi didn't sound native.
+- `tools/tts_pollinations.py` (`hi-IN-Grant` voice): used until Dec 23, when the keyed
+  Pollinations TTS endpoint started returning `402 Payment Required`. Replaced by
+  `tools/tts_hi.py` (Kokoro `hm_psi`, local/offline/free) — a deliberate, owner-approved
+  switch after comparing fresh samples, so don't "fix" it back to Pollinations TTS even once
+  balance issues are resolved.
 - `tools/make_short.py`, `specs/*.json`: old vertical-Short / blocky-obby content, unrelated
   to the current mythology series.
 
@@ -47,7 +62,15 @@ YouTube.
   hook per episode). `series/state.json` tracks which episode is next. These predate the new
   `.shots` pipeline — treat the prose plans as source material when writing a `.shots` file,
   not as something the build script reads directly.
-- Series 1: Ramayan. Series 2 (Krishna Leela) to be started after Ramayan wraps, same pipeline.
+- Series 1: Ramayan (episodes 1-2 only — stopped there; see below). Series 2: Shiva Rahasya
+  (`shiva_rahasya`), started Dec 24 at the owner's request, since Ramayan and the
+  previously-planned Krishna Leela are both extremely common ground for Hindi mythology
+  channels and hard to stand out with. Shiva Rahasya instead covers Shiva's stranger,
+  lesser-known stories (Sati/Shakti Peeth origins, Kamadahan, the bizarre wedding procession,
+  Bhasmasura, Andhakasura/Kali's origin, the Jyotirlinga mysteries, Rudraksha's origin, etc.) —
+  same visual/voice pipeline, but a better fit for an "untold" angle and genuinely less
+  saturated. `bible.json`'s `next_series` field still names what to start once a series'
+  30 episodes are done; update it when another switch is decided.
 
 ## Upload
 Daily upload to YouTube (channel: Untold Saga, Windsor account 239948) via the Windsor MCP

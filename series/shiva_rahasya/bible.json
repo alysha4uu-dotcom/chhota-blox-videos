@@ -1,0 +1,296 @@
+{
+  "series_id": "shiva_rahasya",
+  "title_hi": "शिव रहस्य",
+  "title_en": "Shiva Rahasya: the untold mysteries of Shiva, in 30 parts",
+  "style": "AI-illustrated semi-realistic painterly stills (Pollinations/Flux) under Ken Burns pan/zoom, 1280x720, 24 fps -- see repo README and tools/build_shots_episode.py. Visuals stay reverent and dignified throughout: Shiva, Parvati and every deity keep calm, serene, stylized faces, never mocked or horror-styled even where the lore itself is dark or strange. The 'mysterious' tone comes from the storytelling (curiosity, the unknown, cosmic scale) and lighting (moonlight, ash-grey dusk, deep temple shadow, starlight), never from grotesque imagery.",
+  "voice": "Kokoro hm_psi, Hindi, local/offline, free (tools/tts_hi.py); narration text is sanitized of punctuation before synthesis so commas/dots are never spoken aloud (see tools/tts_hi.py and README)",
+  "episode_minutes": "12-15",
+  "next_series": {
+    "title_hi": "अगली रहस्यगाथा",
+    "title_en": "Not decided yet -- pick at rollover time",
+    "style": "same AI-illustrated-stills + Ken Burns pipeline and hm_psi voice (Kokoro, free/local) as series 1 and 2, for consistency -- its own bible.json (30-episode plan, same schema as this file) should be written before episode 1 of it is built. Deliberately left undecided: the owner moved off Ramayan and shelved the originally-planned Krishna Leela on Dec 24 specifically for being too common/saturated. When this series (Shiva Rahasya) nears its end, pick the next one by the same standard this series was chosen by -- genuinely lesser-known mythology or folklore with a built-in mystery/curiosity angle (candidates considered on Dec 24: Vikram aur Betaal's riddle-stories, Untold Mahabharata's dark side-threads, Puranic horror/supernatural lore) -- rather than defaulting back to the most mainstream epic. If a straightforward choice like Krishna Leela is picked anyway, that should be a deliberate choice at the time, not an inherited default."
+  },
+  "rules": [
+    "This is NOT one single continuing plot the way Ramayan was -- Shiva's lore is naturally a set of distinct tales. Instead, treat it as one continuing THEME: each episode is 'another rahasya (mystery)' the narrator uncovers about Shiva, roughly following his own mythological chronology (pre-creation -> Sati -> penance -> Parvati -> wedding -> sons -> the asura battles -> the Jyotirlinga/Kashi mysteries -> the cosmic dance). Open each episode (except ep 1) with a short 'पिछली कथा में' recap line bridging from the previous episode's cliffhanger, and close on this episode's own cliffhanger that teases the next rahasya -- same structural rule as series 1, just without a single unbroken plot thread underneath it.",
+    "The first 3 seconds are a hook line that creates a question (see hook_hi). Never start with a greeting.",
+    "Tell it as a traditional story, in your own simple Hindi wording. Never copy a published retelling.",
+    "Respectful and child-safe: Shiva, Parvati and every deity/sage keep calm, kind, dignified, stylized faces (never mocked, never comic-ugly, never horror-styled). No graphic violence or gore: battles, curses and destruction are shown through light, ash, wind, shadow, cracking earth, falling embers, awed or frightened faces -- never wounds or blood. Asuras (demons) look fierce/strange but stylized, not grotesque. The 'mysterious' angle is about curiosity and cosmic scale, not fear or horror.",
+    "Each episode ends on its cliffhanger line, then a short 'अगली कड़ी में' teaser, then a short like and subscribe line.",
+    "EVERY episode must run 12-15 minutes (720-900 s): roughly 28-34 unique [shot]s (no repeated images), about 6,000-7,500 Hindi characters of narration. tools/build_shots_episode.py (.shots format) refuses to render a shorter one and prints how many more characters to add.",
+    "Vary each shot's image prompt (no two shots share an image) and pan style so no two scenes in a row look alike. Weave in at least 2 genuinely surprising/little-known facts per episode (etymology -- e.g. why Shiva is 'Neelkantha', real festival/ritual links -- e.g. Mahashivratri, Shravan, Rudraksha-wearing customs, or a lesser-known plot detail) for retention, on top of the story itself. This series leans harder on 'untold/lesser-known' than series 1 did -- that is the whole premise, so do not default to only the most famous version of a story if a genuinely surprising detail or variant exists and is doctrinally defensible. Keep narration general-audience, not kid-specific phrasing like 'बच्चों'.",
+    "Title format: शिव रहस्य भाग N: <title_hi> | अनटोल्ड सागा (Untold Saga). Thumbnail: bright, one surprising/eerie-but-not-grotesque moment, two-line hook (max 14 characters per line), the top 300 px kept for the hook text.",
+    "Keep facts respectful of the source material (Shiva Purana, Skanda Purana, Linga Purana and well-attested regional/temple lore) -- note in the summary where an episode draws on a specific Purana or a regional variant, so later fact-checking is easy, but still never invent gratuitous horror elements not present in that lore."
+  ],
+  "episodes": [
+    {
+      "ep": 1,
+      "arc": "आदि पर्व",
+      "title_hi": "सृष्टि से पहले का रहस्य",
+      "hook_hi": "ब्रह्मांड बनने से पहले भी कुछ था... ऐसा जो न शुरू हुआ, न कभी खत्म होगा!",
+      "summary": "Before creation, only Shiva exists as the formless, timeless Adiyogi -- the first consciousness, neither born nor dying. Brief framing of what this series is: his least-told stories, in order, one rahasya at a time. Establish his iconography and its hidden meanings (third eye, matted hair holding the Ganga, crescent moon, ash on skin, the snake around his neck) -- each one a small mystery explained.",
+      "cliffhanger_hi": "पर इस अनंत योगी की भी एक कहानी शुरू होती है... एक स्त्री के जन्म से, जो उसी का एक हिस्सा थी!",
+      "thumb_hook_hi": "सृष्टि से\nपहले कौन?"
+    },
+    {
+      "ep": 2,
+      "arc": "सती पर्व",
+      "title_hi": "सती का जन्म और एक ज़िद्दी प्रेम",
+      "hook_hi": "एक राजकुमारी ने बचपन से ठान लिया था कि वो सिर्फ एक ही को चाहेगी, एक ऐसे योगी को जिसे दुनिया डर से देखती थी!",
+      "summary": "Daksha Prajapati's daughter Sati is born devoted to Shiva from childhood, against the family's wishes. Her quiet resolve and penance eventually earns Shiva's attention; they marry. Daksha is humiliated by his daughter's choice of an ash-smeared ascetic over royal suitors, and never truly accepts it.",
+      "cliffhanger_hi": "वर्षों बाद दक्ष ने एक बहुत बड़ा यज्ञ रचा... पर एक नाम जानबूझकर नहीं बुलाया गया!",
+      "thumb_hook_hi": "दक्ष ने भेजा\nनहीं बुलावा!"
+    },
+    {
+      "ep": 3,
+      "arc": "सती पर्व",
+      "title_hi": "बिन बुलाए यज्ञ में सती",
+      "hook_hi": "पति ने मना किया, फिर भी एक बेटी अपने पिता के घर चली गई... और लौटी नहीं!",
+      "summary": "Daksha's grand yajna deliberately excludes Shiva. Sati, hurt and proud, goes uninvited despite Shiva's warning. At the yajna, Daksha publicly insults Shiva in front of the gods. Unbearable humiliation and grief overtake Sati.",
+      "cliffhanger_hi": "सती की आँखों में आँसू नहीं, अब सिर्फ आग थी... और उसी आग ने उसे घेर लिया!",
+      "thumb_hook_hi": "यज्ञ में आग,\nसती की चिता!"
+    },
+    {
+      "ep": 4,
+      "arc": "सती पर्व",
+      "title_hi": "शिव का तांडव और वीरभद्र का जन्म",
+      "hook_hi": "एक योगी की चीख से जन्मा ऐसा योद्धा, जिसके एक कदम से धरती काँप उठी!",
+      "summary": "Shiva's grief turns to a cosmic rage-dance (Rudra Tandava); from a lock of his matted hair springs the fierce Virabhadra, who descends on Daksha's yajna. Shown through light, shaking ground, scattering embers and fleeing gods -- not gore. Daksha is humbled; eventually, pacified, Shiva restores him with a goat's head (a detail almost nobody knows the origin of) and forgives him.",
+      "cliffhanger_hi": "पर शिव का सबसे बड़ा दुख अब भी बाकी था... सती का शरीर अब भी उनके कंधे पर था, और वे रुकना नहीं जानते थे!",
+      "thumb_hook_hi": "एक बाल से\nजन्मा योद्धा!"
+    },
+    {
+      "ep": 5,
+      "arc": "सती पर्व",
+      "title_hi": "51 शक्तिपीठ का रहस्य",
+      "hook_hi": "एक शरीर, इक्यावन हिस्सों में बँटा, और हर हिस्सा आज भी भारत के किसी न किसी कोने में पूजा जाता है!",
+      "summary": "Shiva wanders the cosmos carrying Sati's body, refusing to let go; creation itself begins to falter. Vishnu's Sudarshan Chakra cuts the body into pieces, which fall across the land -- becoming the Shakti Peeths, still-worshipped sites today (Kamakhya, Kalighat, Vaishno Devi and others), a real and still-mysterious pilgrimage network most viewers have never had explained to them.",
+      "cliffhanger_hi": "शरीर तो चला गया, पर शिव का दुख उन्हें हिमालय के एक ऐसे कोने में ले गया जहाँ से वे फिर कभी नहीं निकले... बरसों तक!",
+      "thumb_hook_hi": "एक शरीर के\n51 टुकड़े!"
+    },
+    {
+      "ep": 6,
+      "arc": "तपस्या पर्व",
+      "title_hi": "हिमालय में युगों की तपस्या",
+      "hook_hi": "एक योगी इतने लंबे समय तक आँखें मूँदे बैठा रहा कि उसके शरीर पर बर्फ जम गई, और समय भी रुक गया मानो!",
+      "summary": "Shiva withdraws into deep meditation on Mount Kailash, indifferent to the world, for what feels like ages. Meanwhile the gods grow anxious: a demon named Tarakasura cannot be defeated except by a son born of Shiva -- but Shiva, lost in grief and tapasya, shows no sign of ever loving again.",
+      "cliffhanger_hi": "उसी समय, पर्वतराज हिमालय के घर एक बेटी ने जन्म लिया, जिसे देवताओं ने चुपचाप एक बड़ी ज़िम्मेदारी सौंप दी!",
+      "thumb_hook_hi": "हिमालय की\nगोद में जन्म!"
+    },
+    {
+      "ep": 7,
+      "arc": "पार्वती पर्व",
+      "title_hi": "पार्वती और नारद की भविष्यवाणी",
+      "hook_hi": "एक ऋषि ने एक छोटी बच्ची से कहा कि उसका पति राख से ढका, साँपों से सजा एक योगी होगा... और वो बच्ची मुस्कुरा दी!",
+      "summary": "Parvati, daughter of Himavan and reborn essence of Sati (though she does not yet know this), is told by Narada of her destiny: to win the ascetic Shiva's heart through devotion. Instead of fear, young Parvati is strangely at peace with it -- a hint of memory she cannot explain.",
+      "cliffhanger_hi": "पर एक योगी जिसने संसार को ही त्याग दिया हो, उसका मन कौन जीत सकता है? पार्वती ने एक रास्ता चुना जो किसी राजकुमारी ने पहले नहीं चुना था!",
+      "thumb_hook_hi": "राजकुमारी का\nअनोखा रास्ता!"
+    },
+    {
+      "ep": 8,
+      "arc": "पार्वती पर्व",
+      "title_hi": "पार्वती की कठोर तपस्या",
+      "hook_hi": "एक राजकुमारी ने महल छोड़ा, गहने उतारे, और जंगल की सबसे कड़ी तपस्या चुन ली!",
+      "summary": "Parvati leaves the palace comforts to perform severe austerities near Shiva's cave -- standing in freezing cold, eating only leaves (earning the name 'Aparna' when she gives up even that), enduring sun, rain and scorn. Shiva, still in deep meditation, takes no notice -- or seems not to.",
+      "cliffhanger_hi": "देवता घबरा गए, क्योंकि इतनी तपस्या के बाद भी शिव की आँखें नहीं खुलीं... तो उन्होंने एक बहुत खतरनाक देवता को बुलाया!",
+      "thumb_hook_hi": "पत्ते भी छोड़े,\nफिर भी तपस्या!"
+    },
+    {
+      "ep": 9,
+      "arc": "पार्वती पर्व",
+      "title_hi": "कामदेव का दहन",
+      "hook_hi": "प्रेम के देवता ने एक ऐसा बाण चलाया जिसे चलाने के बाद वो खुद राख बनकर रह गया!",
+      "summary": "The gods send Kamadeva, god of love, to shoot his flower-arrow at Shiva to awaken desire for Parvati. The arrow strikes -- Shiva's eyes open, but in fury at the disturbance he opens his third eye and burns Kamadeva to ash on the spot. The famous, lesser-explained origin of why Kama is called 'Ananga' (the bodiless one).",
+      "cliffhanger_hi": "कामदेव की पत्नी रति अपने पति की राख के सामने गिर पड़ी, और उसने एक ऐसी गुहार लगाई जिसने खुद शिव को रुकने पर मजबूर कर दिया!",
+      "thumb_hook_hi": "प्रेम का देवता\nराख हुआ!"
+    },
+    {
+      "ep": 10,
+      "arc": "पार्वती पर्व",
+      "title_hi": "रति का विलाप और अनंग का वरदान",
+      "hook_hi": "एक विधवा के आँसुओं ने यह तय किया कि प्रेम अब शरीर में नहीं, हर दिल के भीतर रहेगा!",
+      "summary": "Rati's grief moves Shiva to grant that Kama will live on without form -- present invisibly in every living heart, which is why love is felt but never seen. A quieter, philosophical rahasya: why love in Indian thought is called 'ananga', bodiless. Shiva, having seen Parvati's devotion in that same moment, finally turns to look at her properly for the first time.",
+      "cliffhanger_hi": "सहस्रों सालों में पहली बार, योगी शिव ने एक स्त्री की आँखों में देखा... और कुछ भीतर हिल गया!",
+      "thumb_hook_hi": "योगी ने पहली\nबार देखा!"
+    },
+    {
+      "ep": 11,
+      "arc": "विवाह पर्व",
+      "title_hi": "सप्तर्षियों की परीक्षा",
+      "hook_hi": "सात महान ऋषि पार्वती के पास पहुँचे, सिर्फ यह जाँचने कि उसका प्रेम सच्चा है या सिर्फ एक ज़िद!",
+      "summary": "Before agreeing to marry her, the Saptarishis (seven sages), at Shiva's quiet request, test Parvati's resolve -- one of them even speaking ill of Shiva to see if she wavers. Her unwavering devotion, even when provoked, convinces them. Shiva agrees to marry her, and sends word to Himavan.",
+      "cliffhanger_hi": "हिमालय में शादी की तैयारी शुरू हुई... पर किसी को अंदाज़ा नहीं था कि बारात कैसी होने वाली थी!",
+      "thumb_hook_hi": "शिव ने भेजा\nविवाह संदेश!"
+    },
+    {
+      "ep": 12,
+      "arc": "विवाह पर्व",
+      "title_hi": "शिव की अनोखी बारात",
+      "hook_hi": "दुल्हन के घर जो बारात पहुँची, उसे देखकर आधे मेहमान बेहोश हो गए!",
+      "summary": "Shiva's wedding procession arrives: not kings and princes, but his ganas -- ghosts, spirits, Nandi the bull, snakes as ornaments, ash-smeared bhootganas, all in wild celebration. Himavan's court is stunned and half-terrified; Parvati's mother nearly faints. Parvati herself, unbothered, welcomes them warmly -- her calm reframes the 'strangeness' as something sacred rather than frightening.",
+      "cliffhanger_hi": "डर और हैरानी के बीच, पार्वती मुस्कुराते हुए आगे बढ़ीं, क्योंकि वे जानती थीं कि असली राजा कौन है!",
+      "thumb_hook_hi": "भूतों की\nअनोखी बारात!"
+    },
+    {
+      "ep": 13,
+      "arc": "संतान पर्व",
+      "title_hi": "गणेश का जन्म और एक पहरा",
+      "hook_hi": "एक माँ ने अपने ही शरीर की हल्दी से एक बेटा बना दिया, सिर्फ एक पहरेदार चाहिए था उसे!",
+      "summary": "While Shiva is away, Parvati creates Ganesha from turmeric/sandalwood paste and her own energy, to guard her privacy while bathing. She breathes life into him and sets him at the door with strict orders: let no one in.",
+      "cliffhanger_hi": "तभी एक योगी घर लौटा, और दरवाज़े पर खड़े इस अनजान बालक ने उसे भी रोक दिया!",
+      "thumb_hook_hi": "दरवाज़े पर\nअनजान पहरा!"
+    },
+    {
+      "ep": 14,
+      "arc": "संतान पर्व",
+      "title_hi": "गजमुख का रहस्य",
+      "hook_hi": "एक पिता को नहीं पता था कि वो अपने ही बेटे के सामने खड़ा है... और यह भूल बहुत बड़ी साबित हुई!",
+      "summary": "Not recognizing Ganesha as his son, and provoked by the boy's refusal to let him pass, Shiva in anger severs his head (shown only as a flash of light, never graphic). Parvati's grief is immense. To console her, Shiva sends his ganas to bring the head of the first creature found -- an elephant facing north, a detail most retellings skip -- and restores Ganesha to life with an elephant's head, declaring him foremost among gods.",
+      "cliffhanger_hi": "गणेश को नया जीवन मिला, पर पार्वती को अब भी एक और बेटे की चाह थी... एक ऐसा बेटा जो सेनापति बने!",
+      "thumb_hook_hi": "हाथी के सिर\nका रहस्य!"
+    },
+    {
+      "ep": 15,
+      "arc": "संतान पर्व",
+      "title_hi": "कार्तिकेय का अनोखा जन्म",
+      "hook_hi": "एक बालक के छह सिर नहीं, पर छह माएँ थीं, जिन्होंने उसे एक साथ दूध पिलाया!",
+      "summary": "Shiva's fiery energy, meant to destroy Tarakasura, is carried by Agni and the river Ganga and nurtured by the six Krittika stars (Pleiades) as foster mothers -- each feeding the infant, who is born with (in some tellings) six faces to drink from all six at once, later becoming Kartikeya/Skanda, commander of the gods' armies.",
+      "cliffhanger_hi": "अब देवताओं के पास वह सेनापति था जिसका वर्षों से इंतज़ार था... पर असुरों की दुनिया में भी कुछ बड़ा पक रहा था!",
+      "thumb_hook_hi": "छह माताओं का\nएक बालक!"
+    },
+    {
+      "ep": 16,
+      "arc": "रहस्य पर्व",
+      "title_hi": "हलाहल विष और नीलकंठ",
+      "hook_hi": "समुद्र मंथन से अमृत से पहले निकला एक ऐसा विष, जिसने पूरी सृष्टि को जलाने की धमकी दी!",
+      "summary": "During the Samudra Manthan (churning of the ocean), deadly Halahala poison emerges before the nectar, threatening all creation. Only Shiva can save the universe -- he drinks it but holds it in his throat rather than swallowing, turning his throat blue. The real meaning behind the name Neelkantha ('blue-throated'), and why it is a symbol of bearing the world's poison without letting it destroy you.",
+      "cliffhanger_hi": "शिव ने संसार को बचा लिया, पर एक और भी बड़ा खतरा दूर आकाश में तीन उड़ते नगरों के रूप में बढ़ रहा था!",
+      "thumb_hook_hi": "ज़हर पिया,\nगला हुआ नीला!"
+    },
+    {
+      "ep": 17,
+      "arc": "असुर पर्व",
+      "title_hi": "त्रिपुरासुर: एक बाण, तीन नगर",
+      "hook_hi": "आकाश में उड़ते तीन सोने-चाँदी-लोहे के नगर, और उन्हें गिराने के लिए सिर्फ एक ही मौका था, हज़ार साल में एक बार!",
+      "summary": "Three asura brothers win three flying cities (gold, silver, iron) that align only once in a thousand years, during which alone they can be destroyed -- otherwise they are invincible. Only Shiva, with a specially built cosmic chariot (the earth as chariot, sun and moon as wheels, Vishnu as the arrow), can strike all three with a single shot at that exact moment.",
+      "cliffhanger_hi": "एक ही तीर से तीन नगर जलकर गिर पड़े... पर असुरों की दुनिया से एक और भी अजीब चुनौती आने वाली थी!",
+      "thumb_hook_hi": "एक तीर से\nतीन नगर गिरे!"
+    },
+    {
+      "ep": 18,
+      "arc": "असुर पर्व",
+      "title_hi": "भस्मासुर का वरदान",
+      "hook_hi": "एक राक्षस को ऐसा वरदान मिला कि वो जिसके सिर पर हाथ रखे, वो राख बन जाए... और उसने यह आज़माने के लिए शिव को ही चुना!",
+      "summary": "Bhasmasura earns a boon from Shiva himself (anyone's head he touches turns to ash) and, drunk on power, tries to test it on Shiva. Shiva flees; Vishnu intervenes as the enchanting Mohini, tricking Bhasmasura into mimicking a dance move that makes him place his own hand on his own head.",
+      "cliffhanger_hi": "भस्मासुर अपनी ही राख बनकर गिर गया, और उसी मोहिनी रूप ने शिव के भीतर भी कुछ जगा दिया... जिससे एक और रहस्यमयी संतान जन्मी!",
+      "thumb_hook_hi": "अपने ही हाथ से\nखुद को राख किया!"
+    },
+    {
+      "ep": 19,
+      "arc": "भक्त पर्व",
+      "title_hi": "मार्कंडेय और यम को लात",
+      "hook_hi": "एक सोलह साल के बालक की मौत तय थी, और जब मौत का देवता उसे लेने आया, तो शिव ने क्या किया?",
+      "summary": "Young Markandeya, destined to die at sixteen, clings to a Shivling in devotion as Yama (god of death) comes for him. When Yama's noose touches the Shivling itself, Shiva emerges and intervenes to protect his devotee, overturning destiny itself for one who truly surrenders. A story of how devotion can bend even fate.",
+      "cliffhanger_hi": "यह खबर जब लंका के एक घमंडी राजा तक पहुँची, तो उसने सोचा -- अगर शिव इतने शक्तिशाली हैं, तो उन्हें मैं ही क्यों न अपने महल ले जाऊँ?",
+      "thumb_hook_hi": "मौत को खुद\nशिव ने रोका!"
+    },
+    {
+      "ep": 20,
+      "arc": "भक्त पर्व",
+      "title_hi": "रावण और शिव तांडव स्तोत्र",
+      "hook_hi": "लंका के सबसे बड़े राजा ने पूरा कैलाश पर्वत उठाने की कोशिश की... और एक पैर के अंगूठे ने उसे रोक दिया!",
+      "summary": "Ravana, proud of his strength, tries to lift Mount Kailash to carry it to Lanka. Shiva simply presses the mountain down with his toe, trapping Ravana's hand beneath it for years. In pain, Ravana composes the Shiva Tandava Stotram in devotion -- turning punishment into one of the most famous hymns to Shiva, sung even today. (Note for viewers of this channel's Ramayan episodes: same Ravana, a story from long before Lanka's fall.)",
+      "cliffhanger_hi": "रावण को आज़ादी मिल गई, पर कैलाश के उस पार एक और भी भयानक असुर जन्म ले रहा था, जिसका खून ही उसकी सबसे बड़ी ताकत थी!",
+      "thumb_hook_hi": "पर्वत के नीचे\nदबा रावण!"
+    },
+    {
+      "ep": 21,
+      "arc": "असुर पर्व",
+      "title_hi": "अंधकासुर और काली का जन्म",
+      "hook_hi": "एक राक्षस का हर गिरता खून की बूँद खुद एक नया राक्षस बन जाती थी... उसे कैसे हराया जाए?",
+      "summary": "The blind demon Andhakasura cannot be killed normally -- every drop of his spilled blood spawns a new demon. To drink every drop before it touches the ground, Shiva's fury manifests the fierce goddess Kali, who devours the blood mid-air until Andhakasura finally falls. Shown through shadow, darkness and light rather than graphic violence -- the terror is cosmic and symbolic, not visceral.",
+      "cliffhanger_hi": "युद्ध के बाद भी शिव की एक पहचान आज भी एक रहस्य बनी हुई है... बारह जगहों पर, जहाँ वे खुद ज्योति बनकर प्रकट हुए!",
+      "thumb_hook_hi": "हर बूँद से\nनया राक्षस!"
+    },
+    {
+      "ep": 22,
+      "arc": "ज्योतिर्लिंग पर्व",
+      "title_hi": "बारह ज्योतिर्लिंग का रहस्य",
+      "hook_hi": "ब्रह्मा और विष्णु एक रोशनी के खंभे का अंत ढूँढ़ते रह गए, जिसका न ऊपर मिला, न नीचे!",
+      "summary": "The frame story behind the 12 Jyotirlingas: Brahma and Vishnu once argued over supremacy; Shiva appeared as an infinite pillar of light (the Jyotirlinga) and challenged them to find its end. Neither could -- Vishnu honestly admitted defeat, Brahma lied about finding the top and was cursed for it. This pillar is said to have later manifested at 12 sites across India, each with its own origin story.",
+      "cliffhanger_hi": "उन बारह जगहों में से एक ऐसी भी है, जहाँ शिव ने खुद एक राजा को समय से पहले मौत से बचाया था!",
+      "thumb_hook_hi": "रोशनी के खंभे\nका कोई अंत नहीं!"
+    },
+    {
+      "ep": 23,
+      "arc": "ज्योतिर्लिंग पर्व",
+      "title_hi": "सोमनाथ: चाँद को मिला श्राप से मुक्ति",
+      "hook_hi": "आकाश का चाँद इतना कमज़ोर क्यों हो गया था कि वो हर महीने घटते-घटते लगभग गायब हो जाता?",
+      "summary": "The origin story of Somnath, one of the 12 Jyotirlingas: Chandra (the Moon god), cursed by his father-in-law Daksha to waste away for favoring one wife over his other twenty-six, prays to Shiva. Shiva lessens the curse rather than removing it entirely -- which is why the moon still waxes and wanes rather than vanishing forever. The real mythological reason behind the lunar cycle.",
+      "cliffhanger_hi": "चाँद को मुक्ति मिली, पर उसी भक्ति की एक और भी गहरी परीक्षा इंतज़ार कर रही थी, हिमालय के एक बर्फीले मंदिर में!",
+      "thumb_hook_hi": "चाँद का घटना\nक्यों शुरू हुआ?"
+    },
+    {
+      "ep": 24,
+      "arc": "ज्योतिर्लिंग पर्व",
+      "title_hi": "केदारनाथ: भैंस बनकर छुपे शिव",
+      "hook_hi": "महाभारत के बाद पाँच भाई शिव से माफ़ी माँगने निकले, तो शिव एक भैंस बनकर छुप गए!",
+      "summary": "After the Mahabharata war, the Pandavas seek Shiva's forgiveness for the bloodshed of kin. Shiva, reluctant to meet them, hides as a buffalo among a herd. Bhima recognizes him anyway; as Shiva tries to vanish into the earth, parts of his buffalo form remain across the Himalayas -- the hump at Kedarnath -- one of the stranger, less-told origin stories of a major Jyotirlingam.",
+      "cliffhanger_hi": "पर शिव के सबसे करीबी शहर का रहस्य अब भी बाकी था, वो नगरी जिसे वे कभी नहीं छोड़ते!",
+      "thumb_hook_hi": "भैंस बनकर\nछुपे शिव!"
+    },
+    {
+      "ep": 25,
+      "arc": "काशी पर्व",
+      "title_hi": "काशी: शिव की सबसे प्रिय नगरी",
+      "hook_hi": "एक पूरा शहर शिव के त्रिशूल की नोक पर टिका है, ऐसा कहा जाता है, और शिव उसे कभी नहीं छोड़ते!",
+      "summary": "Why Kashi (Varanasi) is called Shiva's own city -- legend holds the city rests on the tip of Shiva's trident, which is why it has survived every calamity. The belief that dying in Kashi grants moksha (liberation from rebirth), and why Shiva is said to personally whisper the Taraka Mantra into the ear of the dying there -- one of the most mysterious and most-asked-about pieces of Shiva lore for a general audience.",
+      "cliffhanger_hi": "पर एक दिन, काशी में खुद शिव की परीक्षा लेने एक और देवता पहुँचा... ब्रह्मा, अपने पाँचवे सिर के साथ!",
+      "thumb_hook_hi": "त्रिशूल पर\nटिका एक शहर!"
+    },
+    {
+      "ep": 26,
+      "arc": "काशी पर्व",
+      "title_hi": "ब्रह्मा का पाँचवाँ सिर",
+      "hook_hi": "सृष्टि के रचयिता के पाँच सिर थे, आज सिर्फ चार क्यों बचे हैं?",
+      "summary": "Brahma once had five heads; his fifth head's arrogance and a disrespectful word toward Shiva leads Shiva, as the fierce Bhairava, to sever it. To atone for the sin of killing a Brahmin-form (even Brahma), Bhairava wanders the earth with the skull stuck to his hand until it finally falls away at Kashi -- another reason Kashi is sacred, and the origin of Shiva's fierce Kala Bhairava form still worshipped there today.",
+      "cliffhanger_hi": "खोपड़ी गिरी, पाप धुला, पर भैरव की यह कहानी शिव के एक और रूप की ओर इशारा करती है... नटराज, जो ब्रह्मांड को नचाता है!",
+      "thumb_hook_hi": "पाँचवाँ सिर\nकहाँ गया?"
+    },
+    {
+      "ep": 27,
+      "arc": "नटराज पर्व",
+      "title_hi": "नटराज: ब्रह्मांड का नृत्य",
+      "hook_hi": "एक नृत्य, जो न रुकता है, न थकता है... क्योंकि यही नृत्य सृष्टि और प्रलय, दोनों को जन्म देता है!",
+      "summary": "The Nataraja form: Shiva's cosmic dance (Ananda Tandava) balances creation and destruction in an eternal rhythm. He dances upon the dwarf-demon Apasmara, symbolizing ignorance crushed underfoot. The ring of fire around him represents the cosmos itself. A philosophical rahasya about why Hindu cosmology sees time as cyclical, not a straight line -- dressed as story, not lecture.",
+      "cliffhanger_hi": "यह नृत्य कभी नहीं रुकता, और जिस दिन यह रुकेगा, कहा जाता है उसी दिन यह सृष्टि भी खत्म हो जाएगी... पर शिव की पहचान एक और रूप में अभी बाकी है!",
+      "thumb_hook_hi": "रुका नृत्य तो,\nरुकेगी सृष्टि!"
+    },
+    {
+      "ep": 28,
+      "arc": "रहस्य पर्व",
+      "title_hi": "रुद्राक्ष: शिव के आँसुओं का रहस्य",
+      "hook_hi": "जो लोग गले में भूरे दाने पहनते हैं, क्या उन्हें पता है कि कहानी के अनुसार ये दाने कहाँ से आए?",
+      "summary": "The legend behind Rudraksha beads: after a long period of tapasya (in some tellings, grief for the world's suffering, or for Sati/Tripura), tears fall from Shiva's eyes and take root as Rudraksha trees wherever they touch the earth -- 'Rudra's tears'. Covers the real-world practice of wearing Rudraksha and its mythic origin side by side, a genuinely under-explained piece of everyday Hindu life.",
+      "cliffhanger_hi": "शिव की कहानियाँ यहीं खत्म नहीं होतीं... उनके सबसे बड़े रहस्यों में से एक अब भी किसी ने पूरी तरह नहीं खोला!",
+      "thumb_hook_hi": "शिव के आँसू,\nधरती पर गिरे!"
+    },
+    {
+      "ep": 29,
+      "arc": "रहस्य पर्व",
+      "title_hi": "अर्धनारीश्वर: आधा शिव, आधा पार्वती",
+      "hook_hi": "एक ही शरीर में आधा पुरुष, आधा स्त्री... यह किसी कलाकार की कल्पना नहीं, एक गहरा दार्शनिक रहस्य है!",
+      "summary": "A devotee once prayed to be inseparable from both Shiva and Shakti; granted literally, this becomes the Ardhanarishvara form -- half Shiva, half Parvati in one body. The deeper meaning: creation needs both the masculine (consciousness/Shiva) and feminine (energy/Shakti) principles inseparably, neither complete without the other -- one of the most genuinely mind-bending and least-explained Shiva images for a general audience.",
+      "cliffhanger_hi": "इतने सारे रूप, इतनी सारी कथाएँ... पर इन सबके पीछे एक आखिरी रहस्य है, जो शायद सबसे बड़ा है!",
+      "thumb_hook_hi": "आधा शिव,\nआधी पार्वती!"
+    },
+    {
+      "ep": 30,
+      "arc": "समापन पर्व",
+      "title_hi": "शिव का अनंत रहस्य",
+      "hook_hi": "तीस कथाएँ सुनाईं, फिर भी शिव के रहस्यों का कोई अंत नहीं... क्यों?",
+      "summary": "A closing episode tying the series together: Shiva as Adiyogi, destroyer, ascetic, devoted husband, protective father, cosmic dancer -- each story a different facet of one being beyond full description, which is itself the point ('neti neti', not this, not that). Brief recap of the series' biggest rahasyas. Moral: some mysteries are meant to be sat with, not solved. Teaser for Series 3.",
+      "cliffhanger_hi": "शिव रहस्य की यह कथा यहाँ पूरी हुई... पर अनटोल्ड सागा पर एक और भी गहरा, कम सुना गया रहस्य जल्द ही शुरू होने वाला है!",
+      "thumb_hook_hi": "शिव रहस्य\nसमाप्त... या शुरू?"
+    }
+  ]
+}
