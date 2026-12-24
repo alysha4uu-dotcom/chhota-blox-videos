@@ -42,6 +42,21 @@ owner's explicit instruction, Dec 23), uploaded daily to YouTube.
   trivia, real festival/ritual connections) — this is what keeps retention and makes an episode
   worth watching all the way through, not just a plot recap. Keep narration general-audience
   (not kid-specific phrasing like "बच्चों").
+- **The first 5 seconds (shot 1's hook line) and the thumbnail decide whether anyone clicks or
+  watches past the intro — give both real craft time, not a boilerplate fill-in.**
+  - Hook (shot 1's narration, `hook_hi` in a bible.json): must create a real, specific,
+    unanswered question or surprising claim unique to *this* episode — never generic
+    scene-setting ("एक समय की बात है...") or a greeting. Test before finalizing: would a
+    stranger scrolling past actually stop on this line? If the hook could be pasted onto a
+    different episode unchanged, it isn't specific enough — rewrite it.
+  - Thumbnail: give it its own `#thumb {"image": "...", "hook": "...", "sub": "...", "badge":
+    "..."}` directive in the `.shots` file (see `tools/shots_dsl.py`) — don't let it default to
+    reusing shot 1's image. Write a dedicated prompt for the single most visually striking,
+    specific moment in the episode (clear subject, strong contrast/lighting, an unusual or
+    eerie-but-not-grotesque detail), not a generic "serene deity in a temple" scene a viewer
+    couldn't tell apart from any other episode's. Pair it with a punchy two-line `hook` (max 14
+    characters/line — `tools/build_shots_episode.py`'s `make_thumb()` keeps the top 300px clear
+    for it) and, where it earns its place, a one-line `sub` or `badge`.
 
 ## Deprecated (kept for reference only, do not use for new episodes)
 - `tools/build_episode.py` + `tools/EPISODE_SPEC.md` + `engine/` (explainer-video, MIT,
