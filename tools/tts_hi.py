@@ -5,7 +5,7 @@ Primary: Kokoro (neural, offline after a one-time download from GitHub releases)
 Fallback: espeak-ng (robotic) if Kokoro cannot be loaded.
 Needs:  pip install --break-system-packages kokoro-onnx soundfile espeakng-loader
 """
-import os, ctypes, wave, urllib.request
+import os, re, ctypes, wave, urllib.request
 import numpy as np
 
 CACHE = os.path.expanduser("~/.cache/kokoro")
@@ -15,6 +15,21 @@ VOICE = os.environ.get("KOKORO_VOICE", "hm_psi")
 SAMPLE_RATE = 24000
 _kokoro = None
 _espeak = None
+
+# Punctuation to drop before synthesis. kokoro-onnx's phonemizer call uses
+# preserve_punctuation=True internally, and whether these marks come out as
+# silence or get audibly spoken ("comma", "dot") has flipped across
+# kokoro-onnx releases (unpinned in requirements) and differs for the
+# Hindi "hi" voice specifically. Rather than depend on that upstream
+# behaviour, strip punctuation ourselves so it can never be voiced -- the
+# per-line LEAD/TAIL silence padding in build_shots_episode.py already gives
+# a natural pause between narration lines.
+_PUNCT_RE = re.compile(r"[,.।॥!?;:\"'“”‘’()\[\]{}\-–—_#]")
+
+
+def _sanitize(text):
+    t = _PUNCT_RE.sub(" ", text)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def _ensure_models():
@@ -45,6 +60,7 @@ def _write(path, audio, sr):
 def speak(text, path, speed=148, pitch=70):
     """Write Hindi speech for `text` to a mono wav; returns duration in seconds.
     `speed` keeps the old espeak scale (words/min ~148 = normal); it is mapped to Kokoro's speed factor."""
+    text = _sanitize(text)
     try:
         k = _load_kokoro()
         factor = max(0.7, min(1.2, speed / 148.0 * 0.95))
