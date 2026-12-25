@@ -14,14 +14,23 @@ owner's explicit instruction, Dec 23), uploaded daily to YouTube.
   mythology art style so prompts don't drift into generic Western fantasy — keep per-shot
   prompts explicit about Indian setting/attire too (saree, dhoti, Indian temple architecture, etc.)
   as a second safeguard.
-- `tools/tts_hi.py` generates native Hindi narration via Kokoro (neural, `hm_psi` voice,
-  fully local/offline and free — no API key or account balance to run out). Switched to this
-  from the Pollinations-hosted `hi-IN-Grant` voice on Dec 23 after that endpoint started
-  returning `402 Payment Required`; the owner compared fresh `hm_psi` samples and approved the
-  switch, so it stays even once Pollinations balance issues are resolved. Text is sanitized
-  (punctuation stripped) before synthesis, so "," "." "!" "?" "।" etc. are never voiced —
-  whether they come out as silence or get literally spoken has flipped across `kokoro-onnx`
-  releases (unpinned), so this is handled in our own code rather than left to upstream.
+- `tools/tts_pollinations.py` generates native Hindi narration via Pollinations' Microsoft
+  MAI-Voice-2.1 (`hi-IN-Grant` voice). Used until Dec 23, dropped for Kokoro (`tools/tts_hi.py`,
+  local/offline) when the keyed endpoint started 402'ing, then switched *back* on Dec 26 once the
+  key was funded again: the owner compared fresh Kokoro vs. MAI-Voice-2.1 samples directly and
+  Kokoro's Hindi output sounded fast and "stretchy" no matter how its speed knob was tuned — a
+  model-quality ceiling, not something fixable — so this real multilingual voice is the one to
+  keep. `tools/tts_hi.py` is kept for reference/fallback only; `build_shots_episode.py` imports
+  `tts_pollinations`.
+  Needs `POLLINATIONS_API_KEY` in `.env`, same key as the image gateway.
+  Its `sanitize()` fixes real gibberish found by testing on Dec 26, so don't bypass it: "..."
+  caused a multi-second dead pause (collapsed to "."); the Hindi danda "।"/"॥" itself confused the
+  model's text normalizer and produced junk audio (converted to "."); and a comma joining two long
+  clauses in one sentence ("X hai, Y hai.") reliably produced gibberish and mangled nearby words,
+  while a short list-style comma ("sat, raj aur tam") was fine — telling the two apart reliably
+  wasn't worth the risk, so every comma is converted to a period. When writing new `.shots`
+  narration, still prefer short sentences over long comma-joined ones in the first place, and
+  never write a bare "ॐ" (it's spelled out as "ओम" automatically, but plain text reads cleaner).
 - `tools/build_shots_episode.py series/<series>/<ep>.shots` builds the full episode: per-shot
   Ken Burns zoompan video, voice+bgm mastering (reuses `engine/core/audio/mix_master.py`),
   thumbnail, and a final bitrate-capped mux under `MAX_MB` (default 90MB, Windsor's cap is
@@ -64,11 +73,12 @@ owner's explicit instruction, Dec 23), uploaded daily to YouTube.
   animation pipeline. Replaced because AI-illustrated stills + Ken Burns looked better and
   rendered far faster. `engine/player/toon3d-player.html` was a 3D experiment, explicitly
   rejected by the owner ("this is so bad, the earlier one was better") — never use it.
-- `tools/tts_pollinations.py` (`hi-IN-Grant` voice): used until Dec 23, when the keyed
-  Pollinations TTS endpoint started returning `402 Payment Required`. Replaced by
-  `tools/tts_hi.py` (Kokoro `hm_psi`, local/offline/free) — a deliberate, owner-approved
-  switch after comparing fresh samples, so don't "fix" it back to Pollinations TTS even once
-  balance issues are resolved.
+- `tools/tts_hi.py` (Kokoro `hm_psi`/`hm_omega`, local/offline/free): used from Dec 23 (when the
+  keyed Pollinations TTS endpoint was 402'ing) through ep01. Replaced back by
+  `tools/tts_pollinations.py` (`hi-IN-Grant`) on Dec 26 once the key was funded again — Kokoro's
+  Hindi output sounded fast/stretchy at any speed setting, a model-quality ceiling rather than a
+  tuning problem, confirmed by the owner comparing samples directly. Kept here for reference only;
+  don't switch back to it without a real quality fix, not just a balance/convenience reason.
 - `tools/make_short.py`, `specs/*.json`: old vertical-Short / blocky-obby content, unrelated
   to the current mythology series.
 

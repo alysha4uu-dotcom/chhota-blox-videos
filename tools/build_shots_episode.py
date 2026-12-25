@@ -6,18 +6,21 @@
 
 Pipeline: each shot = one AI-illustrated image (gen.pollinations.ai, Flux, keyed -- see
 tools/image_pollinations.py) held under a Ken Burns pan/zoom for as long as its narration lines
-take to speak (native Hindi voice via Kokoro, local/offline, free -- see tools/tts_hi.py). No
-burned-in captions/subtitles (owner's explicit instruction, Dec 23 -- the Hindi narration is
-audio-only, nothing is drawn over the picture). No character rigging, no headless Chrome -- just
-ffmpeg.
+take to speak (native Hindi voice via Pollinations' Microsoft MAI-Voice-2.1 -- see
+tools/tts_pollinations.py). No burned-in captions/subtitles (owner's explicit instruction, Dec 23
+-- the Hindi narration is audio-only, nothing is drawn over the picture). No character rigging, no
+headless Chrome -- just ffmpeg.
 
-Voice: Kokoro (tools/tts_hi.py), free and runs locally, no API key or account balance needed.
-Switched from Pollinations' hosted TTS (tools/tts_pollinations.py, still here and still used by
-nothing) after that started failing on "402 Payment Required" on Dec 23 -- see the owner's
-explicit instruction to stop depending on it. Kokoro's hm_psi voice was the project's original
-Hindi voice before an earlier switch to Pollinations for quality; the owner re-approved hm_psi on
-Dec 23 after comparing fresh samples, so this is a deliberate keep, not just a fallback -- stays
-even though Pollinations TTS turned out to still work (see below).
+Voice: Microsoft MAI-Voice-2.1 via Pollinations (tools/tts_pollinations.py), voice hi-IN-Grant.
+Used Kokoro (local/offline, tools/tts_hi.py, still here, no longer used by this script) from
+Dec 23 to ep01 while the keyed Pollinations endpoints were 402'ing -- but once the account's key
+was funded again (Dec 26) the owner compared Kokoro's hm_psi/hm_omega against this voice directly
+and asked to switch: Kokoro's Hindi output sounded fast and "stretchy" regardless of its own speed
+setting, which turned out to be a model-quality ceiling, not something tunable, whereas this real
+multilingual voice paces naturally on its own. See tools/tts_pollinations.py's docstring for the
+text-sanitization rules this voice needs (ellipsis, danda, clause-joining commas all caused
+gibberish in testing and are now handled automatically) -- don't revert this switch back to Kokoro
+without re-reading that reasoning.
 
 Images: tools/image_pollinations.py briefly moved off the keyed gen.pollinations.ai gateway on
 Dec 23 (same 402s, same day) to a free anonymous fallback, but that fallback is rate-limited per
@@ -28,8 +31,9 @@ a transient blip, not a dead account, and images are back on the keyed gateway. 
 timeline in tools/image_pollinations.py's own docstring before assuming a future 402 means the
 same thing.
 
-Needs: ffmpeg, Pillow, numpy, kokoro-onnx + soundfile + espeakng-loader (pip), network access to
-gen.pollinations.ai, POLLINATIONS_API_KEY in the environment (see .env).
+Needs: ffmpeg, Pillow, numpy, network access to gen.pollinations.ai, POLLINATIONS_API_KEY in the
+environment (see .env) -- this now covers both images and voice, so a single funded/quest-credited
+key drives the whole episode.
 """
 import json, os, subprocess, sys, wave, time, hashlib, textwrap
 import numpy as np
@@ -39,7 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 ENGINE = os.path.join(REPO, "engine")
 sys.path.insert(0, HERE)
-import tts_hi as tts  # noqa: E402  (Kokoro, free/local -- see module docstring for why)
+import tts_pollinations as tts  # noqa: E402  (Microsoft MAI-Voice-2.1, native Hindi -- see module docstring)
 import image_pollinations as imggen  # noqa: E402
 from shots_dsl import parse_shots  # noqa: E402
 
